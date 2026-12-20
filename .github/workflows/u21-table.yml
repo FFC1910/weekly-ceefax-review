@@ -1,0 +1,69 @@
+name: Update Under 21 table from screenshots
+
+# Open an issue titled "u21table" (anything after that is fine, e.g. "u21table 22 Dec")
+# with the Aberdeenshire League table screenshots from the app attached. This reads them,
+# checks every row adds up, saves data/u21_table.json for Sunday's reel, then replies on
+# the issue with the table it read and closes it. If it can't read the screenshots cleanly
+# it says why and changes nothing; add a comment with new screenshots to try again.
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: 'Issue number with the screenshots'
+        required: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: u21-table
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (startsWith(github.event.issue.title, 'u21table') || startsWith(github.event.issue.title, 'U21table') ||
+       startsWith(github.event.issue.title, 'U21 table') || startsWith(github.event.issue.title, 'u21 table'))
+      && github.event.issue.pull_request == null
+      && (github.event_name != 'issue_comment' || github.event.comment.user.type != 'Bot')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install OCR tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
+          pip install opencv-python-headless numpy pytesseract requests
+
+      - name: Read the table from the issue's screenshots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+        run: python weekly_review/u21_from_issue.py --issue "$ISSUE"
+
+      - name: Commit the updated table
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/u21_table.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Update Under 21 table from issue #${{ github.event.issue.number || inputs.issue_number }}"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push
+          fi

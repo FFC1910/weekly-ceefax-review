@@ -1,0 +1,8 @@
+pillow
+numpy
+imageio-ffmpeg
+requests
+beautifulsoup4
+# Under 21 table screenshots (u21-table workflow; also needs the tesseract-ocr system package)
+opencv-python-headless
+pytesseract

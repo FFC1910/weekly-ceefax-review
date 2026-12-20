@@ -1,0 +1,427 @@
+{
+  "week_start": "2026-12-14",
+  "week_end": "2026-12-20",
+  "news": [
+    {
+      "date": "2026-12-20",
+      "headline": "Contract Extension for Liam Gordon",
+      "summary": "We are delighted to announce that Liam Gordon has agreed an extension to his contract until the summer of 2030.",
+      "url": "https://www.thebroch.online/news/1002/contract-extension-for-liam-gordon"
+    }
+  ],
+  "results": [
+    {
+      "date": "2026-12-16",
+      "kickoff": "20:00",
+      "team": "First Team",
+      "score_text": "3-0",
+      "code": "W",
+      "opponent": "Banks O Dee",
+      "side": "H",
+      "venue": "Bellslea Park",
+      "competition": "Aberdeenshire Shield (1st Round)",
+      "url": "https://www.thebroch.online/results/1011/20261115-banks-o-dee",
+      "ffc": 3,
+      "opp": 0,
+      "status": "",
+      "extra": "",
+      "scorers": [
+        {
+          "name": "Scott Barbour",
+          "minute": "25"
+        },
+        {
+          "name": "Ryan Sargent",
+          "minute": "27"
+        },
+        {
+          "name": "Ryan Sargent",
+          "minute": "33"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-19",
+      "kickoff": "15:00",
+      "team": "First Team",
+      "score_text": "2-1",
+      "code": "W",
+      "opponent": "Keith",
+      "side": "A",
+      "venue": "Kynoch Park",
+      "competition": "Highland League",
+      "url": "https://www.thebroch.online/results/1011/20261219-keith",
+      "ffc": 2,
+      "opp": 1,
+      "status": "",
+      "extra": "",
+      "scorers": [
+        {
+          "name": "Jamie Maclellan",
+          "minute": "38"
+        },
+        {
+          "name": "Fraser Mackie",
+          "minute": "66"
+        }
+      ]
+    }
+  ],
+  "fixtures": [
+    {
+      "date": "2026-12-21",
+      "kickoff": "19:30",
+      "team": "Under 18s",
+      "score_text": "-",
+      "code": "",
+      "opponent": "Inverurie Loco Works",
+      "side": "H",
+      "venue": "Bellslea Park",
+      "competition": "Highland Youth League",
+      "url": "https://www.thebroch.online/results/1011/20261221-inverurie-loco-works",
+      "status": ""
+    }
+  ],
+  "tables": {
+    "hfl": [
+      {
+        "pos": 1,
+        "club": "Brora Rangers FC",
+        "p": 20,
+        "w": 14,
+        "d": 6,
+        "l": 0,
+        "gf": 69,
+        "ga": 22,
+        "gd": 47,
+        "pts": 48
+      },
+      {
+        "pos": 2,
+        "club": "Inverurie Loco Works FC",
+        "p": 21,
+        "w": 14,
+        "d": 5,
+        "l": 2,
+        "gf": 49,
+        "ga": 29,
+        "gd": 20,
+        "pts": 47
+      },
+      {
+        "pos": 3,
+        "club": "Fraserburgh FC",
+        "p": 22,
+        "w": 13,
+        "d": 7,
+        "l": 2,
+        "gf": 57,
+        "ga": 22,
+        "gd": 35,
+        "pts": 46
+      },
+      {
+        "pos": 4,
+        "club": "Formartine United FC",
+        "p": 18,
+        "w": 9,
+        "d": 5,
+        "l": 4,
+        "gf": 35,
+        "ga": 23,
+        "gd": 12,
+        "pts": 32
+      },
+      {
+        "pos": 5,
+        "club": "Banks o' Dee FC",
+        "p": 19,
+        "w": 9,
+        "d": 4,
+        "l": 6,
+        "gf": 45,
+        "ga": 34,
+        "gd": 11,
+        "pts": 31
+      },
+      {
+        "pos": 6,
+        "club": "Clachnacuddin FC",
+        "p": 19,
+        "w": 8,
+        "d": 6,
+        "l": 5,
+        "gf": 41,
+        "ga": 25,
+        "gd": 16,
+        "pts": 30
+      },
+      {
+        "pos": 7,
+        "club": "Strathspey Thistle FC",
+        "p": 21,
+        "w": 8,
+        "d": 5,
+        "l": 8,
+        "gf": 39,
+        "ga": 30,
+        "gd": 9,
+        "pts": 29
+      },
+      {
+        "pos": 8,
+        "club": "Huntly FC",
+        "p": 19,
+        "w": 8,
+        "d": 4,
+        "l": 7,
+        "gf": 39,
+        "ga": 30,
+        "gd": 9,
+        "pts": 28
+      },
+      {
+        "pos": 9,
+        "club": "Forres Mechanics FC",
+        "p": 20,
+        "w": 8,
+        "d": 4,
+        "l": 8,
+        "gf": 40,
+        "ga": 39,
+        "gd": 1,
+        "pts": 28
+      },
+      {
+        "pos": 10,
+        "club": "Deveronvale FC",
+        "p": 21,
+        "w": 8,
+        "d": 4,
+        "l": 9,
+        "gf": 36,
+        "ga": 36,
+        "gd": 0,
+        "pts": 28
+      },
+      {
+        "pos": 11,
+        "club": "Turriff United FC",
+        "p": 22,
+        "w": 8,
+        "d": 3,
+        "l": 11,
+        "gf": 31,
+        "ga": 36,
+        "gd": -5,
+        "pts": 27
+      },
+      {
+        "pos": 12,
+        "club": "Buckie Thistle FC",
+        "p": 20,
+        "w": 8,
+        "d": 1,
+        "l": 11,
+        "gf": 41,
+        "ga": 39,
+        "gd": 2,
+        "pts": 25
+      },
+      {
+        "pos": 13,
+        "club": "Nairn County FC",
+        "p": 20,
+        "w": 6,
+        "d": 7,
+        "l": 7,
+        "gf": 29,
+        "ga": 34,
+        "gd": -5,
+        "pts": 25
+      },
+      {
+        "pos": 14,
+        "club": "Keith FC",
+        "p": 19,
+        "w": 6,
+        "d": 4,
+        "l": 9,
+        "gf": 30,
+        "ga": 42,
+        "gd": -12,
+        "pts": 22
+      },
+      {
+        "pos": 15,
+        "club": "Lossiemouth FC",
+        "p": 19,
+        "w": 6,
+        "d": 4,
+        "l": 9,
+        "gf": 26,
+        "ga": 43,
+        "gd": -17,
+        "pts": 22
+      },
+      {
+        "pos": 16,
+        "club": "Invergordon FC",
+        "p": 20,
+        "w": 5,
+        "d": 2,
+        "l": 13,
+        "gf": 28,
+        "ga": 57,
+        "gd": -29,
+        "pts": 17
+      },
+      {
+        "pos": 17,
+        "club": "Wick Academy FC",
+        "p": 20,
+        "w": 4,
+        "d": 2,
+        "l": 14,
+        "gf": 20,
+        "ga": 50,
+        "gd": -30,
+        "pts": 14
+      },
+      {
+        "pos": 18,
+        "club": "Rothes FC",
+        "p": 20,
+        "w": 1,
+        "d": 1,
+        "l": 18,
+        "gf": 13,
+        "ga": 77,
+        "gd": -64,
+        "pts": 4
+      }
+    ],
+    "u18": [
+      {
+        "pos": 1,
+        "club": "Huntly FC",
+        "p": 6,
+        "w": 5,
+        "d": 1,
+        "l": 0,
+        "gf": 23,
+        "ga": 4,
+        "gd": 19,
+        "pts": 16
+      },
+      {
+        "pos": 2,
+        "club": "Westdyke",
+        "p": 6,
+        "w": 4,
+        "d": 1,
+        "l": 1,
+        "gf": 19,
+        "ga": 9,
+        "gd": 10,
+        "pts": 13
+      },
+      {
+        "pos": 3,
+        "club": "Banks O' Dee FC",
+        "p": 6,
+        "w": 3,
+        "d": 2,
+        "l": 1,
+        "gf": 19,
+        "ga": 13,
+        "gd": 6,
+        "pts": 11
+      },
+      {
+        "pos": 4,
+        "club": "Inverurie Loco Works FC",
+        "p": 5,
+        "w": 3,
+        "d": 0,
+        "l": 2,
+        "gf": 23,
+        "ga": 14,
+        "gd": 9,
+        "pts": 9
+      },
+      {
+        "pos": 5,
+        "club": "Fraserburgh FC",
+        "p": 4,
+        "w": 2,
+        "d": 1,
+        "l": 1,
+        "gf": 12,
+        "ga": 8,
+        "gd": 4,
+        "pts": 7
+      },
+      {
+        "pos": 6,
+        "club": "Deveronvale FC",
+        "p": 5,
+        "w": 2,
+        "d": 1,
+        "l": 2,
+        "gf": 15,
+        "ga": 19,
+        "gd": -4,
+        "pts": 7
+      },
+      {
+        "pos": 7,
+        "club": "Hall Russell United",
+        "p": 5,
+        "w": 2,
+        "d": 0,
+        "l": 3,
+        "gf": 9,
+        "ga": 12,
+        "gd": -3,
+        "pts": 6
+      },
+      {
+        "pos": 8,
+        "club": "Formartine United FC",
+        "p": 5,
+        "w": 1,
+        "d": 0,
+        "l": 4,
+        "gf": 13,
+        "ga": 12,
+        "gd": 1,
+        "pts": 3
+      },
+      {
+        "pos": 9,
+        "club": "Turriff United FC",
+        "p": 5,
+        "w": 1,
+        "d": 0,
+        "l": 4,
+        "gf": 7,
+        "ga": 26,
+        "gd": -19,
+        "pts": 3
+      },
+      {
+        "pos": 10,
+        "club": "Buchanhaven Hearts",
+        "p": 5,
+        "w": 0,
+        "d": 0,
+        "l": 5,
+        "gf": 7,
+        "ga": 30,
+        "gd": -23,
+        "pts": 0
+      }
+    ]
+  }
+}

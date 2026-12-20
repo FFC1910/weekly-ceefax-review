@@ -1,0 +1,112 @@
+name: Sunday Brochfax Weekly Review
+
+# Posts a Ceefax-style "week in review" reel every Sunday at 19:00 UK time:
+# this week's news, results with scorers, and next week's fixtures from thebroch.online.
+#
+# GitHub cron runs in UTC, so there are two triggers: 17:25 UTC (18:25 BST) and 18:25 UTC (18:25 GMT).
+# Only the one that lands between 18:00 and 19:20 UK time goes ahead; it builds the reel, then waits
+# until 19:00 exactly before posting.
+#
+# Live posting is OFF until the repository variable WEEKLY_REVIEW_LIVE is set to "true"
+# (Settings > Secrets and variables > Actions > Variables). Until then, scheduled runs build the
+# reel and keep it as a workflow artifact without posting.
+
+on:
+  schedule:
+    - cron: '25 17 * * 0'
+    - cron: '25 18 * * 0'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Any date in the week to review (YYYY-MM-DD). Blank = this week.'
+        required: false
+        default: ''
+      publish:
+        description: 'Post it now to Facebook/Instagram (otherwise just build the reel)'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-review
+  cancel-in-progress: false
+
+jobs:
+  weekly-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pillow numpy imageio-ffmpeg requests beautifulsoup4
+
+      - name: Run tests
+        run: python -m unittest weekly_review/test_weekly_review.py -v
+
+      - name: Build (and post) the weekly review
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_DATE: ${{ github.event.inputs.date }}
+          INPUT_PUBLISH: ${{ github.event.inputs.publish }}
+          LIVE: ${{ vars.WEEKLY_REVIEW_LIVE }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+        run: |
+          ARGS=""
+          if [ "$EVENT" = "schedule" ]; then
+            ARGS="--scheduled"
+            if [ "$LIVE" = "true" ]; then
+              ARGS="$ARGS --wait-until 19:00 --publish"
+            else
+              echo "::notice::WEEKLY_REVIEW_LIVE is not 'true', so this run builds the reel without posting."
+            fi
+          else
+            if [ -n "$INPUT_DATE" ]; then ARGS="$ARGS --date $INPUT_DATE"; fi
+            if [ "$INPUT_PUBLISH" = "true" ]; then ARGS="$ARGS --publish"; fi
+          fi
+          python weekly_review/main.py $ARGS
+
+      - name: Upload reel, caption and page stills
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-review-${{ github.run_number }}
+          path: |
+            output/weekly_review_*
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Commit posted record
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -f data/weekly_review_posted.json ]; then
+            git add data/weekly_review_posted.json
+            if ! git diff --staged --quiet; then
+              git commit -m "chore: record weekly review post"
+              git pull --rebase origin "${GITHUB_REF_NAME}" || true
+              git push
+            fi
+          fi

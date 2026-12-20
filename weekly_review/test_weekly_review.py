@@ -1,0 +1,257 @@
+"""Offline checks for the weekly review: parsing, layout and caption.
+
+Run: python -m unittest weekly_review/test_weekly_review.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import scrape  # noqa: E402
+from main import build_caption, main  # noqa: E402
+from pages import build_reel_pages, has_content, results_pages, scorer_lines, short_comp  # noqa: E402
+
+NEWS_HTML = """
+<div class="newsdate">Sunday 20th December 2026</div>
+<div class="item"><div><h2><a href="news/1002/contract-extension-for-liam-gordon">Contract Extension for Liam Gordon</a></h2>
+<a href="news/1002/contract-extension-for-liam-gordon">View</a></div>
+<div><figure><a href="img/x.jpg"></a></figure><div>
+<p>We are delighted to announce that Liam Gordon has agreed an extension to his contract until the summer of 2030.</p>
+<p>Liam, currently on loan to Longside FC, has played six times.</p></div></div></div>
+<div class="newsdate">Sunday 13th December 2026</div>
+<div class="item"><div><h2><a href="news/1002/five-hundred-for-fig">Five Hundred for Fig</a></h2></div>
+<div><p>Congratulations to Scott Barbour.</p></div></div>
+"""
+
+ROWS_HTML = """
+<table><tr><th>Date</th><th>Team</th></tr>
+<tr><td colspan="9"><strong>Fraserburgh score displayed first.</strong></td></tr>
+<tr><td><a href="results/1011/20261115-banks-o-dee?sort=sdate"><strong>16 Dec 2026</strong></a> Wednesday 8:00pm</td>
+<td>1st team</td><td><a href="results/1011/20261115-banks-o-dee?x=1">3-0</a></td><td>W</td><td><strong>Banks O Dee</strong></td>
+<td>H</td><td>Bellslea Park</td><td>Aberdeenshire Shield (1st Round)</td><td><a href="results/1011/20261115-banks-o-dee?x=1">View</a></td></tr>
+<tr><td><a href="results/1011/20261219-keith"><strong>19 Dec 2026</strong></a> Saturday 3:00pm</td>
+<td>1st team</td><td><a href="results/1011/20261219-keith">2-1</a></td><td>W</td><td><strong>Keith</strong></td>
+<td>A</td><td>Kynoch Park</td><td>Highland League</td><td><a href="results/1011/20261219-keith">View</a></td></tr>
+<tr><td><a href="results/1011/20261214-x"><strong>14 Dec 2026</strong></a> Monday 7:30pm</td>
+<td>Under 18's</td><td><a href="results/1011/20261214-x">P-P</a></td><td></td><td><strong>Buchanhaven Hearts</strong></td>
+<td>A</td><td>Raemoss Park</td><td>Highland Youth League</td><td><a href="results/1011/20261214-x">View</a></td></tr>
+</table>
+"""
+
+SCORERS_HTML = """
+<div><h2>Fraserburgh</h2><div><div><a href="player/20">Scott Barbour</a> 25'</div></div></div>
+<div><h6>Goalscorers</h6><div>
+<div><img alt="Goal"><span><strong>25'</strong> <a href="player/20">Scott Barbour</a>.</span></div>
+<div><img alt="Goal"><span><strong>27'</strong> <a href="player/18">Ryan Sargent</a>.</span></div>
+<div><img alt="Goal"><span><strong>90+2'</strong> <a href="player/18">Ryan Sargent</a>.</span></div>
+</div></div>
+"""
+
+
+def page_text(page):
+    return ["".join(c.ch if isinstance(c.ch, str) else "#" for c in row) for row in page.cells]
+
+
+class ScrapeTests(unittest.TestCase):
+    def test_week_bounds(self):
+        self.assertEqual(scrape.week_bounds(date(2026, 12, 20)), (date(2026, 12, 14), date(2026, 12, 20)))
+        self.assertEqual(scrape.week_bounds(date(2026, 12, 14)), (date(2026, 12, 14), date(2026, 12, 20)))
+
+    def test_news_only_this_week(self):
+        with mock.patch.object(scrape, "fetch", return_value=NEWS_HTML):
+            items = scrape.scrape_news(date(2026, 12, 14), date(2026, 12, 20), max_pages=1)
+        self.assertEqual([i["headline"] for i in items], ["Contract Extension for Liam Gordon"])
+        self.assertEqual(items[0]["date"], "2026-12-20")
+        self.assertTrue(items[0]["summary"].startswith("We are delighted"))
+
+    def test_result_rows_and_scorers(self):
+        def fake_fetch(url, params=None, retries=3):
+            return SCORERS_HTML if "/results/1011/" in url else ROWS_HTML
+
+        with mock.patch.object(scrape, "fetch", side_effect=fake_fetch):
+            results = scrape.scrape_results(date(2026, 12, 14), date(2026, 12, 20))
+        self.assertEqual(len(results), 3)
+        banks = next(r for r in results if r["opponent"] == "Banks O Dee")
+        self.assertEqual((banks["ffc"], banks["opp"], banks["side"], banks["team"]), (3, 0, "H", "First Team"))
+        self.assertEqual(banks["url"], "https://www.thebroch.online/results/1011/20261115-banks-o-dee")
+        self.assertEqual(banks["kickoff"], "20:00")
+        self.assertEqual([s["minute"] for s in banks["scorers"]], ["25", "27", "90+2"])
+        pp = next(r for r in results if r["team"] == "Under 18s")
+        self.assertIsNone(pp["ffc"])
+        self.assertEqual(pp["status"], "P-P")
+        self.assertEqual(pp["scorers"], [])
+
+
+HFL_HTML = """
+<form method="post" action="./"><input type="hidden" name="__VIEWSTATE" value="abc">
+<select name="ctl00$season"><option selected value="27">2026/2027 Season</option></select>
+<select name="ctl00$comp" onchange="__doPostBack()"><option selected value="1">Breedon Highland Football League</option>
+<option value="5">SHFL Under 18 East</option></select></form>
+<div>Breedon Highland Football League - 2026/2027 Season</div>
+<table><tr><th></th><th>Pos</th><th>P</th></tr>
+<tr><td>Inverurie Loco Works FC</td><td>2</td><td>21</td><td>14</td><td>5</td><td>2</td><td>49</td><td>29</td><td>20</td><td>47</td><td></td></tr>
+<tr><td>Brora Rangers FC</td><td>1</td><td>20</td><td>14</td><td>6</td><td>0</td><td>69</td><td>22</td><td>47</td><td>48</td><td></td></tr>
+<tr><td>Rothes FC</td><td>18</td><td>20</td><td>1</td><td>1</td><td>18</td><td>13</td><td>77</td><td>-64</td><td>4</td><td></td></tr>
+</table>"""
+
+
+class TableScrapeTests(unittest.TestCase):
+    def test_parse_hfl_table(self):
+        rows = scrape.parse_hfl_table(HFL_HTML)
+        self.assertEqual([r["club"] for r in rows], ["Brora Rangers FC", "Inverurie Loco Works FC", "Rothes FC"])
+        self.assertEqual(rows[2]["gd"], -64)
+
+    def test_selects_competition_by_postback(self):
+        class Resp:
+            def __init__(self, text):
+                self.text = text
+
+            def raise_for_status(self):
+                pass
+
+        posted = {}
+
+        class FakeSession:
+            def get(self, url, **kw):
+                return Resp(HFL_HTML)
+
+            def post(self, url, data=None, **kw):
+                posted.update(data)
+                return Resp(HFL_HTML.replace("Breedon Highland Football League - ", "SHFL Under 18 East - "))
+
+        with mock.patch.object(scrape.requests, "Session", FakeSession):
+            rows = scrape.scrape_hfl_table("SHFL Under 18 East")
+        self.assertEqual(posted["ctl00$comp"], "5")
+        self.assertEqual(posted["__EVENTTARGET"], "ctl00$comp")
+        self.assertEqual(posted["__VIEWSTATE"], "abc")
+        self.assertEqual(len(rows), 3)
+
+
+class LayoutTests(unittest.TestCase):
+    def setUp(self):
+        self.week = json.loads((HERE / "sample_week.json").read_text(encoding="utf-8"))
+
+    def test_scorer_lines(self):
+        lines = scorer_lines([{"name": "Ryan Sargent", "minute": "27"}, {"name": "Scott Barbour", "minute": "25"},
+                              {"name": "Ryan Sargent", "minute": "33"}, {"name": "Jamie Barbour", "minute": "80"}])
+        self.assertEqual(lines, ["Sargent 27,33", "S Barbour 25", "J Barbour 80"])
+
+    def test_short_comp(self):
+        self.assertEqual(short_comp("Aberdeenshire Shield (1st Round)", 27), "Aberdeenshire Shield Rd 1")
+        self.assertEqual(short_comp("Highland League", 27), "Highland League")
+
+    def test_away_result_puts_home_side_first(self):
+        page = results_pages(self.week)[0]
+        text = ["".join(c.ch if isinstance(c.ch, str) else "#" for c in row) for row in page.cells]
+        self.assertTrue(any(row.startswith(" Keith") and row.rstrip().endswith("2") for row in text))
+
+    def test_overflow_makes_subpages(self):
+        week = dict(self.week)
+        week["results"] = self.week["results"] * 6
+        pages = results_pages(week)
+        self.assertGreater(len(pages), 1)
+        self.assertEqual(pages[0].subpage, (1, len(pages)))
+
+    def test_reel_sequence_and_caption(self):
+        seq = build_reel_pages(self.week)
+        self.assertEqual([s.page.number for s in seq], [390, 391, 392, 394, 396, 393, 390])
+        self.assertFalse(seq[0].search)
+        caption = build_caption(self.week)
+        self.assertIn("Keith 1-2 Fraserburgh", caption)
+        self.assertIn("Sargent 27,33", caption)
+        self.assertIn("Highland League: 3rd, 46 pts", caption)
+
+    def test_empty_sections_are_skipped(self):
+        week = dict(self.week, news=[], fixtures=[])
+        seq = build_reel_pages(week)
+        self.assertEqual([s.page.number for s in seq], [390, 392, 394, 396, 390])
+        index_text = page_text(seq[0].page)
+        self.assertFalse(any("NEWS THIS WEEK" in r or "FIXTURES" in r for r in index_text[8:16]))
+        self.assertTrue(any("LEAGUE TABLES" in r for r in index_text[8:16]))
+        self.assertIn("League tables  394", page_text(seq[1].page)[26])
+        self.assertIn("Back to the index", page_text(seq[3].page)[26])
+        self.assertNotIn("NEWS", build_caption(week))
+
+    def test_footer_points_to_next_present_page(self):
+        week = dict(self.week, results=[])
+        seq = build_reel_pages(week)
+        self.assertEqual([s.page.number for s in seq], [390, 391, 394, 396, 393, 390])
+        self.assertIn("League tables  394", page_text(seq[1].page)[26])
+        self.assertIn("Under 18 East  396", page_text(seq[2].page)[26])
+        self.assertIn("fixtures  393", page_text(seq[3].page)[26])
+
+    def test_table_page_layout(self):
+        seq = build_reel_pages(self.week)
+        page = next(s.page for s in seq if s.page.number == 394)
+        text = page_text(page)
+        row = next(r for r in text if "Fraserburgh" in r)
+        self.assertEqual(row, " 3 Fraserburgh       22 13  7  2 +35  46")
+        cell = page.cells[text.index(row)][3]
+        self.assertEqual(cell.fg, (255, 255, 0))  # Fraserburgh highlighted in yellow
+        self.assertTrue(any(r.startswith("18 Rothes") for r in text))
+
+    def test_u21_table_from_file_and_age_limit(self):
+        import main as main_mod
+
+        week = {"week_end": "2026-12-27"}
+        main_mod.attach_u21_table(week)
+        self.assertEqual(week["tables"]["u21"]["rows"][5]["club"], "Fraserburgh")
+        old = {"week_end": "2027-01-17"}  # more than two weeks after the file's date
+        main_mod.attach_u21_table(old)
+        self.assertNotIn("tables", old)
+
+    def test_dead_week_posts_nothing(self):
+        week = {"week_start": "2026-12-14", "week_end": "2026-12-20", "news": [], "results": [], "fixtures": []}
+        self.assertFalse(has_content(week))
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "week.json"
+            src.write_text(json.dumps(week))
+            self.assertEqual(main(["--from-json", str(src), "--output-dir", tmp, "--publish"]), 0)
+            self.assertEqual(list(Path(tmp).glob("*.mp4")), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class U21ScreenshotTests(unittest.TestCase):
+    FIXTURES = HERE / "test_fixtures"
+
+    def setUp(self):
+        try:
+            import cv2  # noqa: F401
+            import pytesseract
+
+            pytesseract.get_tesseract_version()
+        except Exception:  # noqa: BLE001
+            self.skipTest("OpenCV/Tesseract not installed")
+
+    def test_reads_both_screenshots_exactly(self):
+        from u21_ocr import read_table
+
+        rows = read_table([self.FIXTURES / "u21_table_1.jpg", self.FIXTURES / "u21_table_2.jpg"])
+        expected = json.loads((HERE.parent / "data" / "u21_table.json").read_text())["rows"]
+        self.assertEqual(rows, expected)
+
+    def test_bad_numbers_are_rejected_not_guessed(self):
+        from u21_ocr import TableReadError, read_table, read_screenshot
+
+        real = read_screenshot
+
+        def misread(path):
+            rows = real(path)
+            rows[0]["w"] += 1  # a misread digit breaks P = W + D + L
+            return rows
+
+        with mock.patch("u21_ocr.read_screenshot", side_effect=misread):
+            with self.assertRaises(TableReadError) as ctx:
+                read_table([self.FIXTURES / "u21_table_1.jpg"])
+        self.assertIn("W+D+L", str(ctx.exception))
