@@ -163,11 +163,12 @@ def _match_rows(start: date, end: date, kind: str) -> list[dict[str, Any]]:
         d = parse_long_date(date_lines[0])
         if d is None or not (start <= d <= end):
             continue
-        day_time = date_lines[1] if len(date_lines) > 1 else ""
-        tm = re.search(r"(\d{1,2})[:.](\d{2})\s*([ap]m)", day_time, re.IGNORECASE)
+        # The day and time may be one line ("Monday 7:30pm") or separate lines
+        day_time = " ".join(date_lines[1:])
+        tm = re.search(r"(\d{1,2})[:.](\d{2})\s*([ap]\.?m)", day_time, re.IGNORECASE)
         kickoff = ""
         if tm:
-            hour = int(tm.group(1)) % 12 + (12 if tm.group(3).lower() == "pm" else 0)
+            hour = int(tm.group(1)) % 12 + (12 if tm.group(3).lower().startswith("p") else 0)
             kickoff = f"{hour:02d}:{tm.group(2)}"
 
         link = None

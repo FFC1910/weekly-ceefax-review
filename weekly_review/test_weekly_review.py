@@ -40,7 +40,7 @@ ROWS_HTML = """
 <tr><td><a href="results/1011/20261219-keith"><strong>19 Dec 2026</strong></a> Saturday 3:00pm</td>
 <td>1st team</td><td><a href="results/1011/20261219-keith">2-1</a></td><td>W</td><td><strong>Keith</strong></td>
 <td>A</td><td>Kynoch Park</td><td>Highland League</td><td><a href="results/1011/20261219-keith">View</a></td></tr>
-<tr><td><a href="results/1011/20261214-x"><strong>14 Dec 2026</strong></a> Monday 7:30pm</td>
+<tr><td><a href="results/1011/20261214-x"><strong>14 Dec 2026</strong></a><br>Monday<br>7:30pm</td>
 <td>Under 18's</td><td><a href="results/1011/20261214-x">P-P</a></td><td></td><td><strong>Buchanhaven Hearts</strong></td>
 <td>A</td><td>Raemoss Park</td><td>Highland Youth League</td><td><a href="results/1011/20261214-x">View</a></td></tr>
 </table>
@@ -88,6 +88,7 @@ class ScrapeTests(unittest.TestCase):
         self.assertIsNone(pp["ffc"])
         self.assertEqual(pp["status"], "P-P")
         self.assertEqual(pp["scorers"], [])
+        self.assertEqual(pp["kickoff"], "19:30")  # day and time on separate lines
 
 
 HFL_HTML = """
