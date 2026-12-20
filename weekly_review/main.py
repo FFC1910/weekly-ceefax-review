@@ -77,14 +77,14 @@ def build_caption(week: dict) -> str:
 
     tables = week.get("tables") or {}
     positions = []
-    for key, label in (("hfl", "Highland League"), ("u21", "Under 21s"), ("u18", "Under 18s")):
+    for key, label in (("hfl", "Highland League"),):
         t = tables.get(key)
         rows = t["rows"] if isinstance(t, dict) else (t or [])
         ours = next((r for r in rows if "fraserburgh" in r.get("club", "").lower()), None)
         if ours:
             positions.append(f"{label}: {_ordinal(ours['pos'])}, {ours['pts']} pts")
     if positions:
-        lines.append("LEAGUE POSITIONS")
+        lines.append("LEAGUE POSITION")
         lines += [f"📊 {p}" for p in positions]
         lines.append("")
 
@@ -97,27 +97,6 @@ def build_caption(week: dict) -> str:
 
     lines.append("Full details at thebroch.online")
     return "\n".join(lines)
-
-
-U21_TABLE_FILE = REPO_ROOT / "data" / "u21_table.json"
-U21_MAX_AGE_DAYS = 14
-
-
-def attach_u21_table(week: dict) -> None:
-    """Add the Under 21 table from data/u21_table.json, unless it's more than two weeks old."""
-    try:
-        data = json.loads(U21_TABLE_FILE.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return
-    except Exception as exc:  # noqa: BLE001
-        print(f"Warning: could not read {U21_TABLE_FILE.name}: {exc}")
-        return
-    as_at = date.fromisoformat(data["as_at"])
-    age = (date.fromisoformat(week["week_end"]) - as_at).days
-    if age > U21_MAX_AGE_DAYS or age < -7:
-        print(f"Under 21 table is dated {as_at} ({age} days old); leaving it out.")
-        return
-    week.setdefault("tables", {})["u21"] = {"rows": data["rows"], "as_at": data["as_at"]}
 
 
 def load_state() -> dict:
@@ -190,7 +169,6 @@ def main(argv: list[str] | None = None) -> int:
         from scrape import scrape_week
 
         week = scrape_week(today)
-    attach_u21_table(week)
     (out_dir / "weekly_review_week.json").write_text(json.dumps(week, indent=2) + "\n", encoding="utf-8")
     print(f"Week {week['week_start']} to {week['week_end']}: {len(week.get('news', []))} news, "
           f"{len(week.get('results', []))} results, {len(week.get('fixtures', []))} fixtures")

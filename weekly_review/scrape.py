@@ -267,9 +267,10 @@ def scrape_week(today: date) -> dict[str, Any]:
 
 # ----- league tables -------------------------------------------------------------------
 HFL_TABLE_URL = "https://www.highlandfootballleague.com/LeagueTable/"
+# Only the first team's table: there's no reliable up-to-date source for the Under 21
+# (Aberdeenshire League) or Under 18 tables.
 HFL_COMPETITIONS = {
     "hfl": "Breedon Highland Football League",
-    "u18": "SHFL Under 18 East",
 }
 
 

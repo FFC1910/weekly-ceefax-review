@@ -163,7 +163,7 @@ class LayoutTests(unittest.TestCase):
 
     def test_reel_sequence_and_caption(self):
         seq = build_reel_pages(self.week)
-        self.assertEqual([s.page.number for s in seq], [390, 391, 392, 394, 396, 393, 390])
+        self.assertEqual([s.page.number for s in seq], [390, 391, 392, 394, 393, 390])
         self.assertFalse(seq[0].search)
         caption = build_caption(self.week)
         self.assertIn("Keith 1-2 Fraserburgh", caption)
@@ -173,21 +173,20 @@ class LayoutTests(unittest.TestCase):
     def test_empty_sections_are_skipped(self):
         week = dict(self.week, news=[], fixtures=[])
         seq = build_reel_pages(week)
-        self.assertEqual([s.page.number for s in seq], [390, 392, 394, 396, 390])
+        self.assertEqual([s.page.number for s in seq], [390, 392, 394, 390])
         index_text = page_text(seq[0].page)
         self.assertFalse(any("NEWS THIS WEEK" in r or "FIXTURES" in r for r in index_text[8:16]))
-        self.assertTrue(any("LEAGUE TABLES" in r for r in index_text[8:16]))
-        self.assertIn("League tables  394", page_text(seq[1].page)[26])
-        self.assertIn("Back to the index", page_text(seq[3].page)[26])
+        self.assertTrue(any("HIGHLAND LEAGUE TABLE" in r for r in index_text[8:16]))
+        self.assertIn("Highland League table  394", page_text(seq[1].page)[26])
+        self.assertIn("Back to the index", page_text(seq[2].page)[26])
         self.assertNotIn("NEWS", build_caption(week))
 
     def test_footer_points_to_next_present_page(self):
         week = dict(self.week, results=[])
         seq = build_reel_pages(week)
-        self.assertEqual([s.page.number for s in seq], [390, 391, 394, 396, 393, 390])
-        self.assertIn("League tables  394", page_text(seq[1].page)[26])
-        self.assertIn("Under 18 East  396", page_text(seq[2].page)[26])
-        self.assertIn("fixtures  393", page_text(seq[3].page)[26])
+        self.assertEqual([s.page.number for s in seq], [390, 391, 394, 393, 390])
+        self.assertIn("Highland League table  394", page_text(seq[1].page)[26])
+        self.assertIn("fixtures  393", page_text(seq[2].page)[26])
 
     def test_table_page_layout(self):
         seq = build_reel_pages(self.week)
@@ -198,16 +197,6 @@ class LayoutTests(unittest.TestCase):
         cell = page.cells[text.index(row)][3]
         self.assertEqual(cell.fg, (255, 255, 0))  # Fraserburgh highlighted in yellow
         self.assertTrue(any(r.startswith("18 Rothes") for r in text))
-
-    def test_u21_table_from_file_and_age_limit(self):
-        import main as main_mod
-
-        week = {"week_end": "2026-12-27"}
-        main_mod.attach_u21_table(week)
-        self.assertEqual(week["tables"]["u21"]["rows"][5]["club"], "Fraserburgh")
-        old = {"week_end": "2027-01-17"}  # more than two weeks after the file's date
-        main_mod.attach_u21_table(old)
-        self.assertNotIn("tables", old)
 
     def test_dead_week_posts_nothing(self):
         week = {"week_start": "2026-12-14", "week_end": "2026-12-20", "news": [], "results": [], "fixtures": []}
@@ -221,38 +210,3 @@ class LayoutTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class U21ScreenshotTests(unittest.TestCase):
-    FIXTURES = HERE / "test_fixtures"
-
-    def setUp(self):
-        try:
-            import cv2  # noqa: F401
-            import pytesseract
-
-            pytesseract.get_tesseract_version()
-        except Exception:  # noqa: BLE001
-            self.skipTest("OpenCV/Tesseract not installed")
-
-    def test_reads_both_screenshots_exactly(self):
-        from u21_ocr import read_table
-
-        rows = read_table([self.FIXTURES / "u21_table_1.jpg", self.FIXTURES / "u21_table_2.jpg"])
-        expected = json.loads((HERE.parent / "data" / "u21_table.json").read_text())["rows"]
-        self.assertEqual(rows, expected)
-
-    def test_bad_numbers_are_rejected_not_guessed(self):
-        from u21_ocr import TableReadError, read_table, read_screenshot
-
-        real = read_screenshot
-
-        def misread(path):
-            rows = real(path)
-            rows[0]["w"] += 1  # a misread digit breaks P = W + D + L
-            return rows
-
-        with mock.patch("u21_ocr.read_screenshot", side_effect=misread):
-            with self.assertRaises(TableReadError) as ctx:
-                read_table([self.FIXTURES / "u21_table_1.jpg"])
-        self.assertIn("W+D+L", str(ctx.exception))
