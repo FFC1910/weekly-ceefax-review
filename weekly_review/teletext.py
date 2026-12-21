@@ -337,8 +337,8 @@ MINI_DIGITS = {
 
 def badge_bitmap(fg=WHITE, bg=BLACK) -> list[list[tuple[int, int, int]]]:
     """The FFC badge drawn by hand on the block-graphics grid: a black shield with a thick
-    white outline, FFC, the ball and line, and 1910. 28 x 33 block pixels (14 cols x 11 rows)."""
-    W, H = 28, 33
+    white outline, FFC, the ball and line, and 1910. 28 x 30 block pixels (14 cols x 10 rows)."""
+    W, H = 28, 30
     taper_from = H - 11
     px = [[0] * W for _ in range(H)]
 
@@ -362,11 +362,11 @@ def badge_bitmap(fg=WHITE, bg=BLACK) -> list[list[tuple[int, int, int]]]:
     for y, row in enumerate(letters):
         for x, v in enumerate(row):
             if v:
-                px[4 + y][lx + x] = 1
+                px[3 + y][lx + x] = 1
     # line with the ball in the middle
     for x in range(4, W - 4):
-        px[13][x] = 1
-    for y in (12, 13, 14):
+        px[12][x] = 1
+    for y in (11, 12, 13):
         for x in range(W // 2 - 2, W // 2 + 1):
             px[y][x] = 1
     # 1910
@@ -376,5 +376,5 @@ def badge_bitmap(fg=WHITE, bg=BLACK) -> list[list[tuple[int, int, int]]]:
         for y, row in enumerate(MINI_DIGITS[ch]):
             for x, c in enumerate(row):
                 if c == "#":
-                    px[17 + y][dx + i * 4 + x] = 1
+                    px[15 + y][dx + i * 4 + x] = 1
     return [[fg if v else bg for v in row] for row in px]
