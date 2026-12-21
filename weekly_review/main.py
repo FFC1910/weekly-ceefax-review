@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from pages import build_reel_pages, has_content, scorer_lines, short_comp  # noqa: E402
-from reel import build_reel, render_still  # noqa: E402
+from reel import build_reel, render_slide, render_still  # noqa: E402
 
 LONDON = ZoneInfo("Europe/London")
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -125,6 +125,15 @@ def attach_app_tables(week: dict) -> None:
         week.setdefault("tables", {})[key] = {"rows": data["rows"], "as_at": data["as_at"]}
 
 
+def carousel_pages(seq) -> list:
+    """Pages for the Instagram carousel: everything but the closing sign-off, up to 10.
+    If there are too many, the index goes first (it's only a contents page), then the end."""
+    pages = [item.page for item in seq[:-1]]
+    if len(pages) > 10:
+        pages = [p for p in pages if p.number != 390]
+    return pages[:10]
+
+
 def load_state() -> dict:
     try:
         return json.loads(STATE_FILE.read_text(encoding="utf-8"))
@@ -176,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--output-dir", default=str(OUTPUT_DIR))
     ap.add_argument("--scheduled", action="store_true", help="Only run on Sunday between 18:00 and 19:20 UK time.")
     ap.add_argument("--wait-until", help="Hold the post until this UK time (HH:MM), e.g. 19:00.")
-    ap.add_argument("--publish", action="store_true", help="Post to Facebook (and Instagram if configured).")
+    ap.add_argument("--publish", action="store_true", help="Post the reel to Facebook (and the carousel to Instagram if configured).")
     ap.add_argument("--force", action="store_true", help="Post even if this week was already posted.")
     args = ap.parse_args(argv)
 
@@ -213,6 +222,14 @@ def main(argv: list[str] | None = None) -> int:
         sub = f"_{item.page.subpage[0]}" if item.page.subpage else ""
         render_still(item.page, out_dir / f"weekly_review_{i:02d}_p{item.page.number}{sub}.png", clock)
 
+    # Instagram carousel: every page except the closing sign-off, 4:5 slides, at most 10
+    slide_dir = out_dir / "weekly_review_slides"
+    slide_dir.mkdir(parents=True, exist_ok=True)
+    for old in slide_dir.glob("*.jpg"):
+        old.unlink()
+    slide_pages = carousel_pages(seq)
+    slides = [render_slide(pg, slide_dir / f"slide_{i:02d}.jpg", clock) for i, pg in enumerate(slide_pages, start=1)]
+
     video = build_reel(seq, out_dir / f"weekly_review_{week['week_end']}.mp4",
                        start_clock=clock, music_key=week["week_end"])
     caption = build_caption(week)
@@ -237,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Week {key} was posted by another run while this one waited; skipping.")
             return 0
 
-    from publish import instagram_configured, publish_facebook_reel, publish_instagram_reel
+    from publish import instagram_configured, publish_facebook_reel, publish_instagram_carousel
 
     failed = False
     video_id = publish_facebook_reel(video, caption)
@@ -248,12 +265,12 @@ def main(argv: list[str] | None = None) -> int:
     if instagram_configured():
         if not entry.get("instagram") or args.force:
             try:
-                media_id = publish_instagram_reel(video, caption)
+                media_id = publish_instagram_carousel(slides, caption, key_prefix=week["week_end"])
                 entry.update(instagram=True, instagram_media_id=media_id,
                              instagram_posted_at=datetime.now(LONDON).isoformat())
                 save_state(state)
             except Exception as exc:  # noqa: BLE001
-                print(f"::warning::Instagram reel failed: {exc}")
+                print(f"::warning::Instagram carousel failed: {exc}")
                 failed = True
     else:
         print("Instagram not configured (needs IG_USER_ID and the R2_* secrets); Facebook only.")

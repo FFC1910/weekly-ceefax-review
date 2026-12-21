@@ -1,4 +1,4 @@
-"""Publish the weekly review reel to Facebook (Page Reels) and, if configured, Instagram (Reels)."""
+"""Publish the weekly review: a Facebook Page Reel and, if configured, an Instagram carousel."""
 from __future__ import annotations
 
 import datetime as dt
@@ -149,47 +149,49 @@ def instagram_configured() -> bool:
     return bool(_env("IG_USER_ID") and _token() and r2_configured())
 
 
-def publish_instagram_reel(video: Path, caption: str) -> str:
+def publish_instagram_carousel(images: list[Path], caption: str, key_prefix: str) -> str:
+    """Post the page slides as one Instagram carousel (2-10 JPEGs, 4:5)."""
     ig_user = _env("IG_USER_ID")
     token = _token()
-    key = f"weekly-review/{video.name}"
-    resp = _r2_request("PUT", key, video.read_bytes())
-    resp.raise_for_status()
-    url = f"{_env('R2_PUBLIC_BASE_URL').rstrip('/')}/{key}"
-    print(f"Uploaded reel to R2 for Instagram: {url}")
+    images = images[:10]
+    if len(images) < 2:
+        raise RuntimeError("An Instagram carousel needs at least two images.")
+    keys = []
     try:
-        container = _check(
-            requests.post(
-                f"{GRAPH}/{ig_user}/media",
-                data={"media_type": "REELS", "video_url": url, "caption": caption[:2200],
-                      "share_to_feed": "true", "access_token": token},
-                timeout=60,
-            ),
-            "Instagram reel container",
-        )
-        creation_id = container.get("id")
-        if not creation_id:
-            raise RuntimeError(f"Unexpected Instagram container response: {container}")
-        for _ in range(60):  # up to ~10 minutes of processing
-            time.sleep(10)
+        children = []
+        for i, img in enumerate(images, start=1):
+            key = f"weekly-review/{key_prefix}/slide_{i:02d}.jpg"
+            _r2_request("PUT", key, img.read_bytes(), content_type="image/jpeg").raise_for_status()
+            keys.append(key)
+            url = f"{_env('R2_PUBLIC_BASE_URL').rstrip('/')}/{key}"
+            child = _check(requests.post(f"{GRAPH}/{ig_user}/media",
+                                         data={"image_url": url, "is_carousel_item": "true",
+                                               "access_token": token}, timeout=60),
+                           f"Instagram carousel slide {i}")
+            children.append(child["id"])
+        container = _check(requests.post(f"{GRAPH}/{ig_user}/media",
+                                         data={"media_type": "CAROUSEL", "children": ",".join(children),
+                                               "caption": caption[:2200], "access_token": token},
+                                         timeout=60), "Instagram carousel container")
+        creation_id = container["id"]
+        for _ in range(30):  # images are usually ready within seconds
             st = _check(requests.get(f"{GRAPH}/{creation_id}",
                                      params={"fields": "status_code", "access_token": token}, timeout=30),
-                        "Instagram container status")
-            code = st.get("status_code")
-            if code == "FINISHED":
+                        "Instagram carousel status")
+            if st.get("status_code") == "FINISHED":
                 break
-            if code in ("ERROR", "EXPIRED"):
-                raise RuntimeError(f"Instagram reel processing failed: {st}")
-        else:
-            raise TimeoutError("Instagram reel was still processing after 10 minutes.")
+            if st.get("status_code") in ("ERROR", "EXPIRED"):
+                raise RuntimeError(f"Instagram carousel processing failed: {st}")
+            time.sleep(5)
         pub = _check(requests.post(f"{GRAPH}/{ig_user}/media_publish",
                                    data={"creation_id": creation_id, "access_token": token}, timeout=60),
                      "Instagram publish")
         media_id = str(pub.get("id") or creation_id)
-        print(f"Published Instagram reel {media_id}")
+        print(f"Published Instagram carousel {media_id} ({len(children)} slides)")
         return media_id
     finally:
-        try:
-            _r2_request("DELETE", key)
-        except Exception as exc:  # noqa: BLE001
-            print(f"Warning: could not delete {key} from R2: {exc}")
+        for key in keys:
+            try:
+                _r2_request("DELETE", key)
+            except Exception as exc:  # noqa: BLE001
+                print(f"Warning: could not delete {key} from R2: {exc}")

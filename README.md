@@ -1,11 +1,12 @@
 # Brochfax: Fraserburgh FC's Sunday night review
 
-A Ceefax-style reel posted every **Sunday at 19:00 UK time** to the Fraserburgh FC Facebook page (and Instagram, if configured): a look back at the week (Monday to Sunday) and ahead to the next one.
+A Ceefax-style weekly round-up posted every **Sunday at 19:00 UK time**: a reel on the Fraserburgh FC Facebook page and, if configured, a carousel of the same pages on Instagram. It looks back at the week (Monday to Sunday) and ahead to the next one.
 
 ## Pages in the reel
 
 | Page | What | Source |
 |---|---|---|
+| 300 Headline | The week's big result in block letters, scorers, and the club badge in block graphics | Results below: first-team cup win, then first-team league win (bigger margin, then later game), then youth wins. No win, no headline page: it opens on the index |
 | 390 Index | Contents, week ending date, next match | Built from the pages below |
 | 391 Club news | News dated Monday to Sunday this week: date, headline, first sentence | thebroch.online news |
 | 392 Results | This week's results for every team, home side first, with Fraserburgh scorers | thebroch.online results (date filter) and each match page's *Goalscorers* block |
@@ -19,7 +20,8 @@ A Ceefax-style reel posted every **Sunday at 19:00 UK time** to the Fraserburgh 
 - A page that doesn't fit becomes subpages (1/2, 2/2), as on Ceefax.
 - The header clock starts at 19:00:00 and ticks; the page number rolls in green while it "searches"; pages draw in row by row. Music is picked from `assets/sounds/`, a different track each week.
 - The caption lists results with scorers, next week's fixtures, league positions and news headlines.
-- The page is scaled to about 88% and placed between y 330 and 1510, so it survives Instagram's 4:5 crop in the feed and on the profile grid, and stays clear of the caption in full-screen Reels.
+- In the reel the page is scaled to about 88% and placed between y 330 and 1510, so it survives Instagram's 4:5 crop in the feed and on the profile grid, and stays clear of the caption in full-screen Reels.
+- The Instagram carousel uses every page except the closing sign-off (up to 10; the index is dropped first if there are more), as full-size 1080×1350 (4:5) JPEGs, uploaded briefly to R2 so Instagram can fetch them.
 
 ## Updating the Under 21 and Under 18 tables (every Tuesday)
 
@@ -38,7 +40,7 @@ Each table page shows "at <date>" and is left out of the reel if its file is mor
 
 ## Setting up posting
 
-1. Repository secrets: `FACEBOOK_PAGE_ID`, `META_ACCESS_TOKEN`. For Instagram as well: `IG_USER_ID`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` (without these it posts to Facebook only).
+1. Repository secrets: `FACEBOOK_PAGE_ID`, `META_ACCESS_TOKEN`. For the Instagram carousel as well: `IG_USER_ID`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` (without these it posts to Facebook only).
 2. Run **Sunday Brochfax Weekly Review** from the Actions tab with *publish* unticked and check the reel and page stills in the run's artifacts.
 3. Add the repository **variable** `WEEKLY_REVIEW_LIVE` = `true`. From then on it posts every Sunday at 19:00.
 
@@ -55,7 +57,7 @@ python weekly_review/app_table_from_issue.py --team u18 --images a.jpg b.jpg --d
 python -m unittest weekly_review/test_weekly_review.py
 ```
 
-Output goes to `output/`: the MP4, caption text, scraped data and a still of each page.
+Output goes to `output/`: the MP4, caption text, scraped data, a still of each page, and the carousel slides in `output/weekly_review_slides/`.
 
 ## Files
 
@@ -63,7 +65,7 @@ Output goes to `output/`: the MP4, caption text, scraped data and a still of eac
 - `weekly_review/teletext.py`: 40-column teletext grid, block graphics, double height, flash; 1080×1920 frames
 - `weekly_review/pages.py`: page layouts
 - `weekly_review/reel.py`: animation and MP4 encoding (25 fps)
-- `weekly_review/publish.py`: Facebook Page Reel, Instagram Reel via a temporary R2 copy
+- `weekly_review/publish.py`: Facebook Page Reel; Instagram carousel via temporary R2 copies
 - `weekly_review/main.py`: command line, caption, Under 21/18 table loading
 - `weekly_review/app_table_ocr.py`, `weekly_review/app_table_from_issue.py`: tables from COMET Live screenshots
 - `assets/fonts/DejaVuSansMono-Bold.ttf` (Bitstream Vera licence), `assets/sounds/` (music), `assets/app_table_digits.npz`

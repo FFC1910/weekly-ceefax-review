@@ -94,6 +94,7 @@ jobs:
           name: weekly-review-${{ github.run_number }}
           path: |
             output/weekly_review_*
+            output/weekly_review_slides/*
           if-no-files-found: ignore
           retention-days: 14
 

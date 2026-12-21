@@ -18,9 +18,12 @@ from teletext import (
     WHITE,
     YELLOW,
     Page,
+    badge_bitmap,
+    big_text_width,
     letters_bitmap,
 )
 
+PAGE_HEADLINE = 300
 PAGE_INDEX = 390
 PAGE_NEWS = 391
 PAGE_RESULTS = 392
@@ -464,12 +467,84 @@ def table_pages(week: dict[str, Any], next_footer: str = f"Next week's fixtures 
     return pages
 
 
+# ----- headline page ------------------------------------------------------------------------
+def _is_league(comp: str) -> bool:
+    return "league" in (comp or "").lower()
+
+
+def _is_friendly(comp: str) -> bool:
+    return "friendl" in (comp or "").lower()
+
+
+def pick_headline(week: dict[str, Any]) -> dict[str, Any] | None:
+    """The week's headline result: first-team cup wins, then first-team league wins, then
+    other first-team wins, then the youth teams' wins in the same order. Bigger margins and
+    later games first. Never a defeat or a draw: with no wins, there's no headline page."""
+    wins = [r for r in week.get("results", []) if r.get("ffc") is not None and r["ffc"] > r["opp"]]
+    if not wins:
+        return None
+
+    def kind(r):
+        comp = r.get("competition", "")
+        return 2 if _is_friendly(comp) else 1 if _is_league(comp) else 0  # cup first
+
+    return min(wins, key=lambda r: (TEAM_ORDER.get(r.get("team", ""), 9), kind(r),
+                                    -(r["ffc"] - r["opp"]), _neg_date(r["date"])))
+
+
+def _neg_date(iso: str) -> int:
+    return -date.fromisoformat(iso).toordinal()
+
+
+def _big_name(name: str, cols: int) -> str:
+    """A club name for block letters: drop trailing words until it fits."""
+    words = re.sub(r"[^A-Za-z0-9' -]", "", short_club(name)).upper().split()
+    while words and big_text_width(" ".join(words)) > cols:
+        words.pop()
+    return " ".join(words) or short_club(name).upper()[: cols // 3]
+
+
+def headline_page(r: dict[str, Any]) -> Page:
+    p = Page(PAGE_HEADLINE)
+    masthead(p)
+    team = r.get("team", "First Team")
+    d = _d(r["date"])
+    p.put(4, 1, team, WHITE)
+    p.put(4, COLS - 1 - len(f"{d.strftime('%a')} {d.day} {d.strftime('%b')}"),
+          f"{d.strftime('%a')} {d.day} {d.strftime('%b')}", WHITE)
+    p.put(5, 1, _fit(short_comp(r.get("competition", ""), 26).upper(), 38), CYAN, double=True)
+
+    home_is_ffc = r.get("side", "H") != "A"
+    home = ("Fraserburgh", r["ffc"]) if home_is_ffc else (r.get("opponent", ""), r["opp"])
+    away = (r.get("opponent", ""), r["opp"]) if home_is_ffc else ("Fraserburgh", r["ffc"])
+    for row, (name, goals) in ((8, home), (12, away)):
+        ours = name == "Fraserburgh"
+        score = str(goals)
+        score_cols = big_text_width(score)
+        big = _big_name(name, COLS - 3 - score_cols - 1)
+        p.big_text(row, 1, big, fg=YELLOW if ours else WHITE, bg=BLACK)
+        p.big_text(row, COLS - 1 - score_cols, score, fg=YELLOW if ours else WHITE, bg=BLACK)
+
+    # Club badge in block graphics, bottom right
+    p.pixels(15, COLS - 15, badge_bitmap())
+
+    lines = scorer_lines(r.get("scorers", []))
+    row = 16
+    for ln in lines[:5]:
+        p.put(row, 2, _fit(ln, 21), CYAN, double=True)
+        row += 2
+    if r.get("extra"):
+        p.put(min(row, 24), 2, "after extra time" if r["extra"] == "aet" else "on penalties", MAGENTA)
+    footer(p, f"All this week's results  {PAGE_RESULTS}")
+    return p
+
+
 def has_content(week: dict[str, Any]) -> bool:
     return bool(week.get("news") or week.get("results") or week.get("fixtures"))
 
 
 def build_reel_pages(week: dict[str, Any]) -> list[ReelPage]:
-    """Index, then only the sections that have something in them, then the sign-off."""
+    """Headline (if there's a win), index, the sections that have something in them, sign-off."""
     sections = [
         (bool(week.get("news")), news_pages, f"Club news  {PAGE_NEWS}"),
         (bool(week.get("results")), results_pages, f"Results and scorers  {PAGE_RESULTS}"),
@@ -478,7 +553,11 @@ def build_reel_pages(week: dict[str, Any]) -> list[ReelPage]:
     ]
     present = [(builder, label) for ok, builder, label in sections if ok]
 
-    seq: list[ReelPage] = [ReelPage(index_page(week), hold=4.5, search=False)]
+    seq: list[ReelPage] = []
+    headline = pick_headline(week)
+    if headline:
+        seq.append(ReelPage(headline_page(headline), hold=5.0, search=False))
+    seq.append(ReelPage(index_page(week), hold=4.5, search=bool(seq)))
     for i, (builder, _label) in enumerate(present):
         next_footer = present[i + 1][1] if i + 1 < len(present) else f"Back to the index  {PAGE_INDEX}"
         prev_number = None

@@ -187,6 +187,12 @@ def _dist(a, b) -> int:
     return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
 
 
+def big_text_width(word: str) -> int:
+    """Columns that big_text() needs for this word."""
+    px = sum(len(BIG_FONT.get(ch, BIG_FONT[" "])[0]) for ch in word.upper()) + max(0, len(word) - 1)
+    return (px + 1) // 2
+
+
 def letters_bitmap(word: str) -> list[list[int]]:
     """5x7 block letters with one pixel between them, as a 7-row 0/1 bitmap."""
     rows: list[list[int]] = [[] for _ in range(7)]
@@ -223,6 +229,24 @@ BIG_FONT: dict[str, list[str]] = {
     "W": ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
     "X": ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
     "Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+    "J": ["..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."],
+    "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+    "Q": [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"],
+    "V": ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+    "Z": ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
+    "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
+    "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
+    "3": ["#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###."],
+    "4": ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
+    "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+    "6": ["..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."],
+    "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+    "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
+    "9": [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
+    "-": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
+    "'": ["#", "#", ".", ".", ".", ".", "."],
+    ".": [".", ".", ".", ".", ".", ".", "#"],
 }
 
 
@@ -301,3 +325,56 @@ def compose_frame(grid: np.ndarray) -> np.ndarray:
     frame = np.zeros((FRAME_H, FRAME_W, 3), dtype=np.uint8)
     frame[SAFE_TOP:SAFE_BOTTOM, PAGE_LEFT:PAGE_LEFT + PAGE_W] = page
     return frame
+
+
+# ----- club badge -------------------------------------------------------------------------
+MINI_DIGITS = {
+    "0": ["###", "#.#", "#.#", "#.#", "###"],
+    "1": [".#.", "##.", ".#.", ".#.", "###"],
+    "9": ["###", "#.#", "###", "..#", "###"],
+}
+
+
+def badge_bitmap(fg=WHITE, bg=BLACK) -> list[list[tuple[int, int, int]]]:
+    """The FFC badge drawn by hand on the block-graphics grid: a black shield with a thick
+    white outline, FFC, the ball and line, and 1910. 28 x 33 block pixels (14 cols x 11 rows)."""
+    W, H = 28, 33
+    taper_from = H - 11
+    px = [[0] * W for _ in range(H)]
+
+    def inside(x, y):
+        if y < taper_from:
+            return 0 <= x < W
+        inset = y - taper_from + 1
+        return inset <= x < W - inset
+
+    for y in range(H):
+        for x in range(W):
+            if not inside(x, y):
+                continue
+            # 2-pixel outline: on the edge if a neighbour within 2 px is outside the shield
+            edge = y < 2 or any(not inside(x + dx, y + dy) for dx, dy in
+                                ((-2, 0), (2, 0), (0, 2), (-1, 1), (1, 1), (-2, 1), (2, 1)))
+            px[y][x] = 1 if edge else 0
+    # FFC in 5x7 block letters
+    letters = letters_bitmap("FFC")
+    lx = (W - len(letters[0])) // 2
+    for y, row in enumerate(letters):
+        for x, v in enumerate(row):
+            if v:
+                px[4 + y][lx + x] = 1
+    # line with the ball in the middle
+    for x in range(4, W - 4):
+        px[13][x] = 1
+    for y in (12, 13, 14):
+        for x in range(W // 2 - 2, W // 2 + 1):
+            px[y][x] = 1
+    # 1910
+    digits = "1910"
+    dx = (W - (len(digits) * 4 - 1)) // 2
+    for i, ch in enumerate(digits):
+        for y, row in enumerate(MINI_DIGITS[ch]):
+            for x, c in enumerate(row):
+                if c == "#":
+                    px[17 + y][dx + i * 4 + x] = 1
+    return [[fg if v else bg for v in row] for row in px]

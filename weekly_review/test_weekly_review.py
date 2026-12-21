@@ -166,8 +166,9 @@ class LayoutTests(unittest.TestCase):
 
     def test_reel_sequence_and_caption(self):
         seq = build_reel_pages(self.week)
-        self.assertEqual([s.page.number for s in seq], [390, 391, 392, 394, 395, 396, 393, 390])
+        self.assertEqual([s.page.number for s in seq], [300, 390, 391, 392, 394, 395, 396, 393, 390])
         self.assertFalse(seq[0].search)
+        self.assertTrue(seq[1].search)
         caption = build_caption(self.week)
         self.assertIn("Keith 1-2 Fraserburgh", caption)
         self.assertIn("Sargent 27,33", caption)
@@ -178,14 +179,14 @@ class LayoutTests(unittest.TestCase):
     def test_empty_sections_are_skipped(self):
         week = dict(self.week, news=[], fixtures=[])
         seq = build_reel_pages(week)
-        self.assertEqual([s.page.number for s in seq], [390, 392, 394, 395, 396, 390])
-        index_text = page_text(seq[0].page)
+        self.assertEqual([s.page.number for s in seq], [300, 390, 392, 394, 395, 396, 390])
+        index_text = page_text(seq[1].page)
         self.assertFalse(any("NEWS THIS WEEK" in r or "FIXTURES" in r for r in index_text[8:16]))
         self.assertTrue(any("LEAGUE TABLES" in r for r in index_text[8:16]))
-        self.assertIn("League tables  394", page_text(seq[1].page)[26])
-        self.assertIn("U21 Aberdeenshire League  395", page_text(seq[2].page)[26])
-        self.assertIn("U18 Highland Youth League  396", page_text(seq[3].page)[26])
-        self.assertIn("Back to the index", page_text(seq[4].page)[26])
+        self.assertIn("League tables  394", page_text(seq[2].page)[26])
+        self.assertIn("U21 Aberdeenshire League  395", page_text(seq[3].page)[26])
+        self.assertIn("U18 Highland Youth League  396", page_text(seq[4].page)[26])
+        self.assertIn("Back to the index", page_text(seq[5].page)[26])
         self.assertNotIn("NEWS", build_caption(week))
 
     def test_footer_points_to_next_present_page(self):
@@ -226,6 +227,50 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(frame.shape, (1920, 1080, 3))
         self.assertEqual(int(frame[:teletext.SAFE_TOP].max()), 0)  # nothing above the safe band
         self.assertEqual(int(frame[teletext.SAFE_BOTTOM:].max()), 0)  # nothing below it
+
+    def test_headline_prefers_first_team_cup_win_then_league_win(self):
+        from pages import pick_headline
+
+        def res(team, comp, ffc, opp, day):
+            return {"date": f"2026-12-{day:02d}", "team": team, "competition": comp, "ffc": ffc,
+                    "opp": opp, "opponent": "X", "side": "H", "scorers": []}
+
+        league_big = res("First Team", "Highland League", 7, 0, 19)
+        cup_small = res("First Team", "Aberdeenshire Shield (1st Round)", 1, 0, 16)
+        youth_cup = res("Under 18s", "SFA Youth Scottish Cup", 5, 0, 17)
+        defeat = res("First Team", "Scottish Cup", 0, 3, 18)
+        self.assertIs(pick_headline({"results": [league_big, cup_small, youth_cup, defeat]}), cup_small)
+        self.assertIs(pick_headline({"results": [league_big, youth_cup, defeat]}), league_big)
+        self.assertIs(pick_headline({"results": [youth_cup, defeat]}), youth_cup)
+        self.assertIsNone(pick_headline({"results": [defeat]}))  # never headline a defeat
+
+    def test_no_win_opens_on_the_index(self):
+        week = dict(self.week, results=[dict(r, ffc=0, opp=2) for r in self.week["results"]])
+        seq = build_reel_pages(week)
+        self.assertEqual(seq[0].page.number, 390)
+        self.assertFalse(seq[0].search)
+
+    def test_headline_page_shows_the_score(self):
+        seq = build_reel_pages(self.week)
+        text = page_text(seq[0].page)
+        self.assertIn("ABERDEENSHIRE SHIELD RD 1", text[5])
+        self.assertTrue(any("Barbour 25" in r for r in text))
+
+    def test_carousel_slides(self):
+        import tempfile as tf
+
+        from PIL import Image
+
+        from main import carousel_pages
+        from reel import render_slide
+
+        seq = build_reel_pages(self.week)
+        pages = carousel_pages(seq)
+        self.assertEqual([p.number for p in pages], [300, 390, 391, 392, 394, 395, 396, 393])
+        with tf.TemporaryDirectory() as tmp:
+            path = render_slide(pages[0], Path(tmp) / "s.jpg", __import__("datetime").datetime(2026, 12, 20, 19))
+            with Image.open(path) as im:
+                self.assertEqual((im.size, im.format), ((1080, 1350), "JPEG"))
 
     def test_dead_week_posts_nothing(self):
         week = {"week_start": "2026-12-14", "week_end": "2026-12-20", "news": [], "results": [], "fixtures": []}

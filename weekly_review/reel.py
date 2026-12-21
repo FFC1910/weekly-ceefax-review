@@ -174,3 +174,21 @@ def render_still(page: Page, path: Path, clock: datetime) -> Path:
     p = _with_header(page, requested=page.number, rolling=page.number, clock=clock, searching=False)
     Image.fromarray(compose_frame(render_grid(p))).save(path)
     return path
+
+
+SLIDE_W, SLIDE_H = 1080, 1350  # Instagram's 4:5 portrait
+
+
+def render_slide(page: Page, path: Path, clock: datetime) -> Path:
+    """A carousel slide: the page at full size (1080x1344) on a 1080x1350 4:5 JPEG."""
+    import numpy as np
+    from PIL import Image
+
+    from teletext import GRID_H, GRID_W
+
+    p = _with_header(page, requested=page.number, rolling=page.number, clock=clock, searching=False)
+    slide = np.zeros((SLIDE_H, SLIDE_W, 3), dtype=np.uint8)
+    top = (SLIDE_H - GRID_H) // 2
+    slide[top:top + GRID_H, (SLIDE_W - GRID_W) // 2:(SLIDE_W - GRID_W) // 2 + GRID_W] = render_grid(p)
+    Image.fromarray(slide).save(path, "JPEG", quality=92, subsampling=0)
+    return path
