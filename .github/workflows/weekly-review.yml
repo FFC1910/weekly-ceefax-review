@@ -26,6 +26,11 @@ on:
         type: boolean
         required: false
         default: false
+      check_connections:
+        description: 'Only check the Facebook, Instagram and R2 secrets work (posts nothing)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -62,6 +67,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           INPUT_DATE: ${{ github.event.inputs.date }}
           INPUT_PUBLISH: ${{ github.event.inputs.publish }}
+          INPUT_CHECK: ${{ github.event.inputs.check_connections }}
           LIVE: ${{ vars.WEEKLY_REVIEW_LIVE }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
@@ -73,6 +79,10 @@ jobs:
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
         run: |
+          if [ "$INPUT_CHECK" = "true" ]; then
+            python weekly_review/main.py --check-connections
+            exit $?
+          fi
           ARGS=""
           if [ "$EVENT" = "schedule" ]; then
             ARGS="--scheduled"

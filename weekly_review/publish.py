@@ -195,3 +195,49 @@ def publish_instagram_carousel(images: list[Path], caption: str, key_prefix: str
                 _r2_request("DELETE", key)
             except Exception as exc:  # noqa: BLE001
                 print(f"Warning: could not delete {key} from R2: {exc}")
+
+
+def check_connections() -> bool:
+    """Check the secrets work without posting anything. Prints one line per check."""
+    ok = True
+
+    def report(name: str, good: bool, detail: str) -> None:
+        nonlocal ok
+        ok = ok and good
+        print(f"{'OK  ' if good else 'FAIL'} {name}: {detail}")
+
+    token = _token()
+    page_id = _env("FACEBOOK_PAGE_ID", "FB_PAGE_ID")
+    if not token or not page_id:
+        report("Facebook", False, "FACEBOOK_PAGE_ID or META_ACCESS_TOKEN is missing")
+    else:
+        resp = requests.get(f"{GRAPH}/{page_id}", params={"fields": "name", "access_token": token}, timeout=30)
+        report("Facebook page", resp.ok, resp.json().get("name", "") if resp.ok else resp.text[:300])
+
+    ig_user = _env("IG_USER_ID")
+    if not ig_user:
+        report("Instagram", False, "IG_USER_ID is missing (the carousel will be skipped)")
+    elif token:
+        resp = requests.get(f"{GRAPH}/{ig_user}", params={"fields": "username", "access_token": token}, timeout=30)
+        report("Instagram account", resp.ok, "@" + resp.json().get("username", "") if resp.ok else resp.text[:300])
+
+    missing = [n for n in ("R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID",
+                           "R2_SECRET_ACCESS_KEY", "R2_PUBLIC_BASE_URL") if not _env(n)]
+    if missing:
+        report("R2", False, "missing " + ", ".join(missing))
+    else:
+        key = "weekly-review/connection-check.txt"
+        try:
+            put = _r2_request("PUT", key, b"Brochfax connection check", content_type="text/plain")
+            if not put.ok:
+                report("R2 upload", False, f"HTTP {put.status_code}: {put.text[:300]}")
+            else:
+                url = f"{_env('R2_PUBLIC_BASE_URL').rstrip('/')}/{key}"
+                got = requests.get(url, timeout=30)
+                report("R2 upload", True, "accepted")
+                report("R2 public link", got.ok and b"Brochfax" in got.content,
+                       "Instagram can fetch the slides" if got.ok else f"HTTP {got.status_code} from {url}")
+            _r2_request("DELETE", key)
+        except Exception as exc:  # noqa: BLE001
+            report("R2", False, str(exc)[:300])
+    return ok

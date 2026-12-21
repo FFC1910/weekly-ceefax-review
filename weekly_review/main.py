@@ -187,7 +187,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--wait-until", help="Hold the post until this UK time (HH:MM), e.g. 19:00.")
     ap.add_argument("--publish", action="store_true", help="Post the reel to Facebook (and the carousel to Instagram if configured).")
     ap.add_argument("--force", action="store_true", help="Post even if this week was already posted.")
+    ap.add_argument("--check-connections", action="store_true",
+                    help="Check the Facebook, Instagram and R2 secrets work, without posting anything.")
     args = ap.parse_args(argv)
+
+    if args.check_connections:
+        from publish import check_connections
+
+        return 0 if check_connections() else 1
 
     now = datetime.now(LONDON)
     if args.scheduled and not in_scheduled_window(now):
