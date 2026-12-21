@@ -26,10 +26,14 @@ PAGE_NEWS = 391
 PAGE_RESULTS = 392
 PAGE_FIXTURES = 393
 PAGE_TABLE_HFL = 394
+PAGE_TABLE_U21 = 395
+PAGE_TABLE_U18 = 396
 
 # key in week["tables"] -> (page number, title, team)
 TABLES = {
     "hfl": (PAGE_TABLE_HFL, "HIGHLAND LEAGUE", "First Team"),
+    "u21": (PAGE_TABLE_U21, "ABERDEENSHIRE LGE", "Under 21s"),
+    "u18": (PAGE_TABLE_U18, "HIGHLAND YOUTH LGE", "Under 18s"),
 }
 
 BODY_TOP = 8
@@ -204,7 +208,7 @@ def index_page(week: dict[str, Any], *, sign_off: bool = False) -> Page:
         ("NEWS THIS WEEK", PAGE_NEWS, len(week.get("news", []))),
         ("RESULTS & SCORERS", PAGE_RESULTS, len(week.get("results", []))),
         ("NEXT WEEK'S FIXTURES", PAGE_FIXTURES, len(week.get("fixtures", []))),
-        ("HIGHLAND LEAGUE TABLE", _first_table_page(week), len(week.get("tables") or {})),
+        ("LEAGUE TABLES", _first_table_page(week), len(week.get("tables") or {})),
     ]
     row = 9
     for label, number, count in entries:
@@ -468,7 +472,7 @@ def build_reel_pages(week: dict[str, Any]) -> list[ReelPage]:
     sections = [
         (bool(week.get("news")), news_pages, f"Club news  {PAGE_NEWS}"),
         (bool(week.get("results")), results_pages, f"Results and scorers  {PAGE_RESULTS}"),
-        (bool(week.get("tables")), table_pages, f"Highland League table  {_first_table_page(week)}"),
+        (bool(week.get("tables")), table_pages, f"League tables  {_first_table_page(week)}"),
         (bool(week.get("fixtures")), fixtures_pages, f"Next week's fixtures  {PAGE_FIXTURES}"),
     ]
     present = [(builder, label) for ok, builder, label in sections if ok]

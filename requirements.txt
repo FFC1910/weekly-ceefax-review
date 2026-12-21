@@ -3,3 +3,6 @@ numpy
 imageio-ffmpeg
 requests
 beautifulsoup4
+# COMET Live table screenshots (app-tables workflow; also needs the tesseract-ocr system package)
+opencv-python-headless
+pytesseract

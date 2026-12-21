@@ -1,0 +1,128 @@
+{
+  "team": "Under 18s",
+  "competition": "Highland Youth League",
+  "source": "COMET Live: SHFL U17/U18 26/27 (screenshots via GitHub issue)",
+  "as_at": "2026-12-21",
+  "rows": [
+    {
+      "pos": 1,
+      "club": "Huntly",
+      "p": 8,
+      "w": 6,
+      "d": 1,
+      "l": 1,
+      "gf": 28,
+      "ga": 12,
+      "gd": 16,
+      "pts": 19
+    },
+    {
+      "pos": 2,
+      "club": "Inverurie Loco Works",
+      "p": 7,
+      "w": 5,
+      "d": 0,
+      "l": 2,
+      "gf": 33,
+      "ga": 16,
+      "gd": 17,
+      "pts": 15
+    },
+    {
+      "pos": 3,
+      "club": "Fraserburgh",
+      "p": 6,
+      "w": 4,
+      "d": 1,
+      "l": 1,
+      "gf": 20,
+      "ga": 9,
+      "gd": 11,
+      "pts": 13
+    },
+    {
+      "pos": 4,
+      "club": "Westdyke CC Juniors",
+      "p": 8,
+      "w": 4,
+      "d": 1,
+      "l": 3,
+      "gf": 21,
+      "ga": 15,
+      "gd": 6,
+      "pts": 13
+    },
+    {
+      "pos": 5,
+      "club": "Formartine United",
+      "p": 8,
+      "w": 4,
+      "d": 0,
+      "l": 4,
+      "gf": 20,
+      "ga": 14,
+      "gd": 6,
+      "pts": 12
+    },
+    {
+      "pos": 6,
+      "club": "Banks o' Dee",
+      "p": 8,
+      "w": 3,
+      "d": 2,
+      "l": 3,
+      "gf": 20,
+      "ga": 20,
+      "gd": 0,
+      "pts": 11
+    },
+    {
+      "pos": 7,
+      "club": "Deveronvale",
+      "p": 6,
+      "w": 3,
+      "d": 1,
+      "l": 2,
+      "gf": 17,
+      "ga": 19,
+      "gd": -2,
+      "pts": 10
+    },
+    {
+      "pos": 8,
+      "club": "Hall Russell United",
+      "p": 8,
+      "w": 2,
+      "d": 1,
+      "l": 5,
+      "gf": 13,
+      "ga": 21,
+      "gd": -8,
+      "pts": 7
+    },
+    {
+      "pos": 9,
+      "club": "Turriff United",
+      "p": 7,
+      "w": 2,
+      "d": 1,
+      "l": 4,
+      "gf": 17,
+      "ga": 28,
+      "gd": -11,
+      "pts": 7
+    },
+    {
+      "pos": 10,
+      "club": "Buchanhaven Hearts",
+      "p": 8,
+      "w": 0,
+      "d": 0,
+      "l": 8,
+      "gf": 7,
+      "ga": 42,
+      "gd": -35,
+      "pts": 0
+    }
+  ]
+}

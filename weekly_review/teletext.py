@@ -34,9 +34,16 @@ CELL_H = BASE_H * SCALE  # 48
 GRID_W = COLS * CELL_W  # 1080
 GRID_H = ROWS * CELL_H  # 1344
 
-# The page sits above the area that Facebook/Instagram cover with the caption,
-# buttons and progress bar at the bottom of a reel.
-GRID_TOP = 170
+# Where the page sits in the 1080x1920 reel. Instagram shows reels in the feed and on the
+# profile grid cropped to 4:5 (the middle 1080x1350, i.e. y 285-1635), and full-screen
+# Reels cover the bottom with the caption and buttons. So the page is scaled down a little
+# and placed in the band that survives both: y 330 to 1510.
+SAFE_TOP = 330
+SAFE_BOTTOM = 1510
+PAGE_SCALE = (SAFE_BOTTOM - SAFE_TOP) / GRID_H  # about 0.88
+PAGE_W = round(GRID_W * PAGE_SCALE)
+PAGE_H = SAFE_BOTTOM - SAFE_TOP
+PAGE_LEFT = (FRAME_W - PAGE_W) // 2
 
 # The eight teletext colours
 BLACK = (0, 0, 0)
@@ -289,7 +296,8 @@ def render_grid(page: Page, *, flash_on: bool = True, rows_visible: int = ROWS) 
 
 
 def compose_frame(grid: np.ndarray) -> np.ndarray:
-    """Place the grid on a full 1080x1920 black frame."""
+    """Scale the page into the crop-safe band of a full 1080x1920 black frame."""
+    page = np.asarray(Image.fromarray(grid).resize((PAGE_W, PAGE_H), Image.Resampling.BOX))
     frame = np.zeros((FRAME_H, FRAME_W, 3), dtype=np.uint8)
-    frame[GRID_TOP : GRID_TOP + GRID_H, 0:GRID_W] = grid
+    frame[SAFE_TOP:SAFE_BOTTOM, PAGE_LEFT:PAGE_LEFT + PAGE_W] = page
     return frame

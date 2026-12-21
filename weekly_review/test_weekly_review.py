@@ -138,7 +138,10 @@ class TableScrapeTests(unittest.TestCase):
 
 class LayoutTests(unittest.TestCase):
     def setUp(self):
+        import main as main_mod
+
         self.week = json.loads((HERE / "sample_week.json").read_text(encoding="utf-8"))
+        main_mod.attach_app_tables(self.week)  # Under 21 and Under 18 tables from data/
 
     def test_scorer_lines(self):
         lines = scorer_lines([{"name": "Ryan Sargent", "minute": "27"}, {"name": "Scott Barbour", "minute": "25"},
@@ -163,30 +166,34 @@ class LayoutTests(unittest.TestCase):
 
     def test_reel_sequence_and_caption(self):
         seq = build_reel_pages(self.week)
-        self.assertEqual([s.page.number for s in seq], [390, 391, 392, 394, 393, 390])
+        self.assertEqual([s.page.number for s in seq], [390, 391, 392, 394, 395, 396, 393, 390])
         self.assertFalse(seq[0].search)
         caption = build_caption(self.week)
         self.assertIn("Keith 1-2 Fraserburgh", caption)
         self.assertIn("Sargent 27,33", caption)
         self.assertIn("Highland League: 3rd, 46 pts", caption)
+        self.assertIn("Under 21s: 2nd, 13 pts", caption)
+        self.assertIn("Under 18s: 3rd, 13 pts", caption)
 
     def test_empty_sections_are_skipped(self):
         week = dict(self.week, news=[], fixtures=[])
         seq = build_reel_pages(week)
-        self.assertEqual([s.page.number for s in seq], [390, 392, 394, 390])
+        self.assertEqual([s.page.number for s in seq], [390, 392, 394, 395, 396, 390])
         index_text = page_text(seq[0].page)
         self.assertFalse(any("NEWS THIS WEEK" in r or "FIXTURES" in r for r in index_text[8:16]))
-        self.assertTrue(any("HIGHLAND LEAGUE TABLE" in r for r in index_text[8:16]))
-        self.assertIn("Highland League table  394", page_text(seq[1].page)[26])
-        self.assertIn("Back to the index", page_text(seq[2].page)[26])
+        self.assertTrue(any("LEAGUE TABLES" in r for r in index_text[8:16]))
+        self.assertIn("League tables  394", page_text(seq[1].page)[26])
+        self.assertIn("Aberdeenshire Lge  395", page_text(seq[2].page)[26])
+        self.assertIn("Highland Youth Lge  396", page_text(seq[3].page)[26])
+        self.assertIn("Back to the index", page_text(seq[4].page)[26])
         self.assertNotIn("NEWS", build_caption(week))
 
     def test_footer_points_to_next_present_page(self):
         week = dict(self.week, results=[])
         seq = build_reel_pages(week)
-        self.assertEqual([s.page.number for s in seq], [390, 391, 394, 393, 390])
-        self.assertIn("Highland League table  394", page_text(seq[1].page)[26])
-        self.assertIn("fixtures  393", page_text(seq[2].page)[26])
+        self.assertEqual([s.page.number for s in seq], [390, 391, 394, 395, 396, 393, 390])
+        self.assertIn("League tables  394", page_text(seq[1].page)[26])
+        self.assertIn("fixtures  393", page_text(seq[4].page)[26])
 
     def test_table_page_layout(self):
         seq = build_reel_pages(self.week)
@@ -197,6 +204,28 @@ class LayoutTests(unittest.TestCase):
         cell = page.cells[text.index(row)][3]
         self.assertEqual(cell.fg, (255, 255, 0))  # Fraserburgh highlighted in yellow
         self.assertTrue(any(r.startswith("18 Rothes") for r in text))
+
+    def test_app_tables_from_files_and_age_limit(self):
+        import main as main_mod
+
+        week = {"week_end": "2026-12-27"}
+        main_mod.attach_app_tables(week)
+        self.assertEqual(week["tables"]["u21"]["rows"][1]["club"], "Fraserburgh")
+        self.assertEqual(week["tables"]["u18"]["rows"][2]["club"], "Fraserburgh")
+        old = {"week_end": "2027-01-17"}  # more than two weeks after the files' date
+        main_mod.attach_app_tables(old)
+        self.assertNotIn("tables", old)
+
+    def test_page_sits_inside_instagram_crop(self):
+        import teletext
+
+        # Instagram's 4:5 feed crop keeps y 285-1635 of a 1080x1920 reel
+        self.assertGreaterEqual(teletext.SAFE_TOP, 285 + 30)
+        self.assertLessEqual(teletext.SAFE_BOTTOM, 1635 - 30)
+        frame = teletext.compose_frame(teletext.render_grid(build_reel_pages(self.week)[0].page))
+        self.assertEqual(frame.shape, (1920, 1080, 3))
+        self.assertEqual(int(frame[:teletext.SAFE_TOP].max()), 0)  # nothing above the safe band
+        self.assertEqual(int(frame[teletext.SAFE_BOTTOM:].max()), 0)  # nothing below it
 
     def test_dead_week_posts_nothing(self):
         week = {"week_start": "2026-12-14", "week_end": "2026-12-20", "news": [], "results": [], "fixtures": []}
@@ -210,3 +239,45 @@ class LayoutTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AppTableScreenshotTests(unittest.TestCase):
+    FIXTURES = HERE / "test_fixtures"
+
+    def setUp(self):
+        try:
+            import cv2  # noqa: F401
+            import pytesseract
+
+            pytesseract.get_tesseract_version()
+        except Exception:  # noqa: BLE001
+            self.skipTest("OpenCV/Tesseract not installed")
+
+    def _check(self, team, pts):
+        from app_table_ocr import read_table
+
+        rows = read_table([self.FIXTURES / f"{team}_table_1.jpg", self.FIXTURES / f"{team}_table_2.jpg"])
+        expected = json.loads((HERE.parent / "data" / f"{team}_table.json").read_text())["rows"]
+        self.assertEqual(rows, expected)
+        self.assertEqual([r["pts"] for r in rows], pts)
+
+    def test_u21_alphabetical_list_is_ranked(self):
+        self._check("u21", [18, 13, 12, 9, 9, 9, 7, 7, 6, 1, 0, 0, 0])
+
+    def test_u18_alphabetical_list_is_ranked(self):
+        self._check("u18", [19, 15, 13, 13, 12, 11, 10, 7, 7, 0])
+
+    def test_bad_numbers_are_rejected_not_guessed(self):
+        from app_table_ocr import TableReadError, read_screenshot, read_table
+
+        real = read_screenshot
+
+        def misread(path):
+            rows = real(path)
+            rows[0]["w"] += 1  # a misread digit breaks P = W + D + L
+            return rows
+
+        with mock.patch("app_table_ocr.read_screenshot", side_effect=misread):
+            with self.assertRaises(TableReadError) as ctx:
+                read_table([self.FIXTURES / "u21_table_1.jpg"])
+        self.assertIn("W+D+L", str(ctx.exception))
