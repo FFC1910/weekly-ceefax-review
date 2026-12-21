@@ -170,11 +170,10 @@ class LayoutTests(unittest.TestCase):
         self.assertFalse(seq[0].search)
         self.assertTrue(seq[1].search)
         caption = build_caption(self.week)
+        self.assertTrue(caption.startswith("📺 Your Broch week in review: results, scorers, league tables"))
         self.assertIn("Keith 1-2 Fraserburgh", caption)
-        self.assertIn("Sargent 27,33", caption)
-        self.assertIn("Highland League: 3rd, 46 pts", caption)
-        self.assertIn("Under 21s: 2nd, 13 pts", caption)
-        self.assertIn("Under 18s: 3rd, 13 pts", caption)
+        self.assertNotIn("Sargent", caption)  # scorers are in the reel, not the caption
+        self.assertNotIn("LEAGUE POSITION", caption)
 
     def test_empty_sections_are_skipped(self):
         week = dict(self.week, news=[], fixtures=[])

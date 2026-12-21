@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from pages import build_reel_pages, has_content, scorer_lines, short_comp  # noqa: E402
+from pages import build_reel_pages, has_content, short_comp  # noqa: E402
 from reel import build_reel, render_slide, render_still  # noqa: E402
 
 LONDON = ZoneInfo("Europe/London")
@@ -31,14 +31,8 @@ WINDOW_START = (18, 0)
 WINDOW_END = (19, 20)
 
 
-def _ordinal(n: int) -> str:
-    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
-    return f"{n}{suffix}"
-
-
 def build_caption(week: dict) -> str:
-    end = date.fromisoformat(week["week_end"])
-    lines = [f"📺 BROCHFAX | The week ending Sunday {end.day} {end.strftime('%B')}", ""]
+    lines = ["📺 Your Broch week in review: results, scorers, league tables and what's coming up", ""]
 
     results = week.get("results", [])
     if results:
@@ -54,9 +48,6 @@ def build_caption(week: dict) -> str:
             else:
                 score = f"Fraserburgh v {opp} ({r.get('status') or 'TBC'})"
             lines.append(f"⚽ {team}{score} ({short_comp(r.get('competition', ''), 30)})")
-            scorers = scorer_lines(r.get("scorers", []))
-            if scorers:
-                lines.append(f"     {', '.join(scorers)}")
         lines.append("")
 
     fixtures = week.get("fixtures", [])
@@ -74,19 +65,6 @@ def build_caption(week: dict) -> str:
     else:
         lines.append("No fixtures next week.")
     lines.append("")
-
-    tables = week.get("tables") or {}
-    positions = []
-    for key, label in (("hfl", "Highland League"), ("u21", "Under 21s"), ("u18", "Under 18s")):
-        t = tables.get(key)
-        rows = t["rows"] if isinstance(t, dict) else (t or [])
-        ours = next((r for r in rows if "fraserburgh" in r.get("club", "").lower()), None)
-        if ours:
-            positions.append(f"{label}: {_ordinal(ours['pos'])}, {ours['pts']} pts")
-    if positions:
-        lines.append("LEAGUE POSITIONS" if len(positions) > 1 else "LEAGUE POSITION")
-        lines += [f"📊 {p}" for p in positions]
-        lines.append("")
 
     news = week.get("news", [])
     if news:
