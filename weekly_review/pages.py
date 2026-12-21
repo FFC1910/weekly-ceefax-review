@@ -52,6 +52,7 @@ class ReelPage:
     page: Page
     hold: float  # seconds the page stays on screen once shown
     search: bool = True  # header "searches" for the page before it appears
+    carousel_only: bool = False  # in the Instagram carousel but not the reel
 
 
 # A body line is a list of (col, text, fg) segments
@@ -557,14 +558,16 @@ def build_reel_pages(week: dict[str, Any]) -> list[ReelPage]:
     headline = pick_headline(week)
     if headline:
         seq.append(ReelPage(headline_page(headline), hold=5.0, search=False))
-    seq.append(ReelPage(index_page(week), hold=4.5, search=bool(seq)))
+    # The index is in the carousel and opens the reel when there's no headline; after a
+    # headline it's left out of the reel to keep it short (main.carousel_pages adds it back).
+    seq.append(ReelPage(index_page(week), hold=4.5, search=bool(seq), carousel_only=bool(seq)))
     for i, (builder, _label) in enumerate(present):
         next_footer = present[i + 1][1] if i + 1 < len(present) else f"Back to the index  {PAGE_INDEX}"
         prev_number = None
         for p in builder(week, next_footer):
             # Subpages of one page rotate in place; a new page number is "searched" for
-            hold = 6.0 if builder is table_pages else _hold_for(p)
+            hold = 4.5 if builder is table_pages else _hold_for(p)
             seq.append(ReelPage(p, hold=hold, search=p.number != prev_number))
             prev_number = p.number
-    seq.append(ReelPage(index_page(week, sign_off=True), hold=3.5))
+    seq.append(ReelPage(index_page(week, sign_off=True), hold=2.5))
     return seq

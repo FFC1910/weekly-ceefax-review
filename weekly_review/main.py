@@ -128,7 +128,7 @@ def attach_app_tables(week: dict) -> None:
 def carousel_pages(seq) -> list:
     """Pages for the Instagram carousel: everything but the closing sign-off, up to 10.
     If there are too many, the index goes first (it's only a contents page), then the end."""
-    pages = [item.page for item in seq[:-1]]
+    pages = [item.page for item in seq[:-1]]  # carousel_only pages (the index) included
     if len(pages) > 10:
         pages = [p for p in pages if p.number != 390]
     return pages[:10]

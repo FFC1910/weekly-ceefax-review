@@ -256,6 +256,16 @@ class LayoutTests(unittest.TestCase):
         self.assertIn("ABERDEENSHIRE SHIELD RD 1", text[5])
         self.assertTrue(any("Barbour 25" in r for r in text))
 
+    def test_reel_length_and_index_only_in_carousel(self):
+        from reel import REVEAL_SECONDS, SEARCH_SECONDS
+
+        seq = build_reel_pages(self.week)
+        reel = [s for s in seq if not s.carousel_only]
+        self.assertNotIn(390, [s.page.number for s in reel[:-1]])  # index not in the reel...
+        self.assertEqual(reel[-1].page.number, 390)  # ...apart from the sign-off
+        total = sum((SEARCH_SECONDS if s.search else 0) + REVEAL_SECONDS + s.hold for s in reel)
+        self.assertLess(total, 50)
+
     def test_carousel_slides(self):
         import tempfile as tf
 

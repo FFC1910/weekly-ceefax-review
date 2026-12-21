@@ -26,7 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SOUNDS_DIR = REPO_ROOT / "assets" / "sounds"
 
 FPS = 25  # PAL, as Ceefax was
-SEARCH_SECONDS = 0.9  # header page number rolls while "searching"
+SEARCH_SECONDS = 0.5  # header page number rolls while "searching"
 REVEAL_SECONDS = 0.6  # page draws in row by row
 FLASH_PERIOD = 1.0
 FLASH_ON = 0.7
@@ -79,6 +79,7 @@ def build_reel(seq: list[ReelPage], output: Path, *, start_clock: datetime, musi
     output.parent.mkdir(parents=True, exist_ok=True)
 
     # Timeline: (page, start_time, search?, hold)
+    seq = [item for item in seq if not item.carousel_only]
     timeline = []
     t = 0.0
     for item in seq:
