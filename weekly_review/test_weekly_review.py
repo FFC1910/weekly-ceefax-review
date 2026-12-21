@@ -183,8 +183,8 @@ class LayoutTests(unittest.TestCase):
         self.assertFalse(any("NEWS THIS WEEK" in r or "FIXTURES" in r for r in index_text[8:16]))
         self.assertTrue(any("LEAGUE TABLES" in r for r in index_text[8:16]))
         self.assertIn("League tables  394", page_text(seq[1].page)[26])
-        self.assertIn("Aberdeenshire Lge  395", page_text(seq[2].page)[26])
-        self.assertIn("Highland Youth Lge  396", page_text(seq[3].page)[26])
+        self.assertIn("U21 Aberdeenshire League  395", page_text(seq[2].page)[26])
+        self.assertIn("U18 Highland Youth League  396", page_text(seq[3].page)[26])
         self.assertIn("Back to the index", page_text(seq[4].page)[26])
         self.assertNotIn("NEWS", build_caption(week))
 

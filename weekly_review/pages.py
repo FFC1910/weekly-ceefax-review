@@ -32,8 +32,8 @@ PAGE_TABLE_U18 = 396
 # key in week["tables"] -> (page number, title, team)
 TABLES = {
     "hfl": (PAGE_TABLE_HFL, "HIGHLAND LEAGUE", "First Team"),
-    "u21": (PAGE_TABLE_U21, "ABERDEENSHIRE LGE", "Under 21s"),
-    "u18": (PAGE_TABLE_U18, "HIGHLAND YOUTH LGE", "Under 18s"),
+    "u21": (PAGE_TABLE_U21, "U21 ABERDEENSHIRE LEAGUE", ""),
+    "u18": (PAGE_TABLE_U18, "U18 HIGHLAND YOUTH LEAGUE", ""),
 }
 
 BODY_TOP = 8
@@ -455,7 +455,8 @@ def table_pages(week: dict[str, Any], next_footer: str = f"Next week's fixtures 
     pages = []
     for i, key in enumerate(keys):
         nxt = keys[i + 1] if i + 1 < len(keys) else None
-        footer_text = f"{TABLES[nxt][1].title()}  {TABLES[nxt][0]}" if nxt else next_footer
+        next_name = TABLES[nxt][1].title() if nxt else ""
+        footer_text = f"{next_name}  {TABLES[nxt][0]}" if nxt else next_footer
         t = tables[key]
         rows = t["rows"] if isinstance(t, dict) else t
         as_at = t.get("as_at") if isinstance(t, dict) else None
