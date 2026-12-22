@@ -141,7 +141,11 @@ class LayoutTests(unittest.TestCase):
         import main as main_mod
 
         self.week = json.loads((HERE / "sample_week.json").read_text(encoding="utf-8"))
-        main_mod.attach_app_tables(self.week)  # Under 21 and Under 18 tables from data/
+        # Fixed copies of the Under 21 and Under 18 tables, so updating data/ can't fail the tests
+        patcher = mock.patch.object(main_mod, "REPO_ROOT", HERE / "test_fixtures")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        main_mod.attach_app_tables(self.week)
 
     def test_scorer_lines(self):
         lines = scorer_lines([{"name": "Ryan Sargent", "minute": "27"}, {"name": "Scott Barbour", "minute": "25"},
@@ -311,7 +315,7 @@ class AppTableScreenshotTests(unittest.TestCase):
         from app_table_ocr import read_table
 
         rows = read_table([self.FIXTURES / f"{team}_table_1.jpg", self.FIXTURES / f"{team}_table_2.jpg"])
-        expected = json.loads((HERE.parent / "data" / f"{team}_table.json").read_text())["rows"]
+        expected = json.loads((self.FIXTURES / "data" / f"{team}_table.json").read_text())["rows"]
         self.assertEqual(rows, expected)
         self.assertEqual([r["pts"] for r in rows], pts)
 
