@@ -10,7 +10,7 @@ A Ceefax-style weekly round-up posted every **Sunday at 19:00 UK time**: a reel 
 | 390 Index | Contents, week ending date, next match | Built from the pages below |
 | 391 Club news | News dated Monday to Sunday this week: date, headline, first sentence | thebroch.online news |
 | 392 Results | This week's results for every team, home side first, with Fraserburgh scorers | thebroch.online results (date filter) and each match page's *Goalscorers* block |
-| 394 Highland League | Full table, Fraserburgh highlighted | highlandfootballleague.com |
+| 394 Highland League | Full table, Fraserburgh highlighted | highlandfootballleague.com, cross-checked with BBC Sport: the BBC table is used only if it has more games in it, or the league site can't be read |
 | 395 Aberdeenshire League | Under 21s table, with the date it's correct to | `data/u21_table.json`, from COMET Live screenshots (below) |
 | 396 Highland Youth League | Under 18s table, with the date it's correct to | `data/u18_table.json`, from COMET Live screenshots (below) |
 | 393 Fixtures | Next week's fixtures with kick-off, venue and competition | thebroch.online results (date filter) |

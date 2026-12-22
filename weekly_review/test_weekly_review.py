@@ -110,6 +110,41 @@ class TableScrapeTests(unittest.TestCase):
         self.assertEqual([r["club"] for r in rows], ["Brora Rangers FC", "Inverurie Loco Works FC", "Rothes FC"])
         self.assertEqual(rows[2]["gd"], -64)
 
+    @staticmethod
+    def _table(**fraserburgh):
+        rows = [{"pos": i, "club": f"Club {i} FC", "p": 2, "w": 1, "d": 0, "l": 1, "gf": 2, "ga": 2, "gd": 0,
+                 "pts": 3} for i in range(1, 11)]
+        rows[2].update({"club": "Fraserburgh FC", **fraserburgh})
+        return rows
+
+    def test_parse_bbc_table(self):
+        labels = ["Played", "Won", "Drawn", "Lost", "Goals For", "Goals Against", "Goal Difference", "Points"]
+        cells = "".join(f'<td aria-label="{x}">{n}</td>' for x, n in zip(labels, [19, 6, 4, 9, 30, 42, -12, 22]))
+        rows = scrape.parse_bbc_table("<table><tr><th>Team</th></tr><tr><td aria-label='Team'><span>14</span>"
+                                      f"<div><span>Banks O' Dee</span></div></td>{cells}</tr></table>")
+        self.assertEqual(rows, [{"pos": 14, "club": "Banks O' Dee", "p": 19, "w": 6, "d": 4, "l": 9, "gf": 30,
+                                 "ga": 42, "gd": -12, "pts": 22}])
+        self.assertEqual(scrape.club_key("Banks O' Dee"), scrape.club_key("Banks o\u2019 Dee FC"))
+
+    def test_bbc_table_used_only_when_league_site_is_behind(self):
+        old = self._table()
+        new = self._table(p=3, w=2, gf=5, gd=3, pts=6)
+        for r in new:
+            r["club"] = r["club"].replace(" FC", "")
+        chosen = scrape.choose_hfl_table(old, new)
+        self.assertEqual((chosen[2]["club"], chosen[2]["p"]), ("Fraserburgh FC", 3))
+        self.assertIs(scrape.choose_hfl_table(new, old), new)  # BBC behind
+        self.assertIs(scrape.choose_hfl_table(old, []), old)  # BBC not available
+        self.assertIs(scrape.choose_hfl_table([], new), new)  # league site not available
+        adjusted = self._table(pts=0)  # same games, different points: the league's word is final
+        self.assertIs(scrape.choose_hfl_table(adjusted, old), adjusted)
+        self.assertIs(scrape.choose_hfl_table(old, new[:9]), old)  # different clubs
+
+    def test_tables_survive_bbc_refusal(self):
+        with mock.patch.object(scrape, "scrape_hfl_table", return_value=self._table()), \
+                mock.patch.object(scrape, "scrape_bbc_table", side_effect=RuntimeError("403")):
+            self.assertEqual(scrape.scrape_tables()["hfl"], self._table())
+
     def test_selects_competition_by_postback(self):
         class Resp:
             def __init__(self, text):

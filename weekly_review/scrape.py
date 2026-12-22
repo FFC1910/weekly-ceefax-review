@@ -356,15 +356,97 @@ def scrape_hfl_table(competition: str) -> list[dict[str, Any]]:
     return parse_hfl_table(resp.text)
 
 
+# ----- BBC cross-check -----------------------------------------------------------------
+BBC_TABLE_URL = "https://www.bbc.co.uk/sport/football/scottish-highland-league/table"
+BBC_COLUMNS = {"Played": "p", "Won": "w", "Drawn": "d", "Lost": "l", "Goals For": "gf",
+               "Goals Against": "ga", "Goal Difference": "gd", "Points": "pts"}
+
+
+def club_key(name: str) -> str:
+    """Club name reduced to letters, so "Banks O' Dee" and "Banks o' Dee FC" match."""
+    name = re.sub(r"\s*\bF\.?C\.?\s*$", "", clean(name), flags=re.IGNORECASE)
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def parse_bbc_table(html: str) -> list[dict[str, Any]]:
+    """Rows of the BBC Sport table. Cells are found by their aria-label, not their styling."""
+    rows: list[dict[str, Any]] = []
+    for tr in BeautifulSoup(html, "html.parser").find_all("tr"):
+        cells = {td.get("aria-label"): td for td in tr.find_all("td")}
+        if "Team" not in cells or not set(BBC_COLUMNS) <= set(cells):
+            continue
+        m = re.match(r"(\d+)\s+(.+)", clean(cells["Team"].get_text(" ")))
+        nums = {key: _int(cells[label].get_text(" ")) for label, key in BBC_COLUMNS.items()}
+        if not m or any(n is None for n in nums.values()):
+            continue
+        rows.append({"pos": int(m.group(1)), "club": m.group(2), **nums})
+    rows.sort(key=lambda r: r["pos"])
+    return rows
+
+
+def table_adds_up(rows: list[dict[str, Any]]) -> bool:
+    return (len(rows) >= 10
+            and [r["pos"] for r in rows] == list(range(1, len(rows) + 1))
+            and any(club_key(r["club"]) == "fraserburgh" for r in rows)
+            and all(r["p"] == r["w"] + r["d"] + r["l"] and r["gd"] == r["gf"] - r["ga"] for r in rows))
+
+
+def scrape_bbc_table() -> list[dict[str, Any]]:
+    # One plain request. If the BBC says no, the league site's table is used on its own.
+    resp = requests.get(BBC_TABLE_URL, headers={"User-Agent": "broch-weekly-review"}, timeout=30)
+    resp.raise_for_status()
+    resp.encoding = "utf-8"
+    rows = parse_bbc_table(resp.text)
+    if not table_adds_up(rows):
+        raise RuntimeError(f"the page didn't give a complete table ({len(rows)} rows read)")
+    return rows
+
+
+def choose_hfl_table(league: list[dict[str, Any]], bbc: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The league site's table, unless the BBC's has more games in it (or it's the only one)."""
+    if not bbc:
+        return league
+    if not league:
+        print("Highland League table: league site not available, using the BBC's.")
+        return bbc
+    ours = {club_key(r["club"]): r for r in league}
+    theirs = {club_key(r["club"]): r for r in bbc}
+    if set(ours) != set(theirs):
+        print("Warning: the BBC and league site tables list different clubs; using the league site's: "
+              + ", ".join(sorted(set(ours) ^ set(theirs))))
+        return league
+    stats = tuple(BBC_COLUMNS.values())
+    differ = [k for k in ours if any(ours[k][s] != theirs[k][s] for s in stats)]
+    for k in differ:
+        a, b = ours[k], theirs[k]
+        print(f"  {a['club']}: league site P{a['p']} {a['pts']}pts, BBC P{b['p']} {b['pts']}pts")
+    played, bbc_played = sum(r["p"] for r in league), sum(r["p"] for r in bbc)
+    if bbc_played > played:
+        print("Highland League table: the league site is behind, using the BBC's.")
+        return [{**r, "club": ours[club_key(r["club"])]["club"]} for r in bbc]
+    if differ:
+        print("Highland League table: the two differ but the league site isn't behind, using the league site's.")
+    else:
+        print("Highland League table: league site and BBC agree.")
+    return league
+
+
 def scrape_tables() -> dict[str, list[dict[str, Any]]]:
     tables: dict[str, list[dict[str, Any]]] = {}
     for key, competition in HFL_COMPETITIONS.items():
+        rows: list[dict[str, Any]] = []
         try:
             rows = scrape_hfl_table(competition)
-            if rows:
-                tables[key] = rows
-            else:
+            if not rows:
                 print(f"Warning: no rows found in the {competition} table")
         except Exception as exc:  # noqa: BLE001
             print(f"Warning: could not read the {competition} table: {exc}")
+        bbc: list[dict[str, Any]] = []
+        try:
+            bbc = scrape_bbc_table()
+        except Exception as exc:  # noqa: BLE001
+            print(f"Warning: could not cross-check the table with the BBC: {exc}")
+        rows = choose_hfl_table(rows, bbc)
+        if rows:
+            tables[key] = rows
     return tables
