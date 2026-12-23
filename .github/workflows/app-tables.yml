@@ -6,6 +6,7 @@ name: Update Under 21 / Under 18 table from screenshots
 # every row adds up, saves data/u21_table.json or data/u18_table.json for Sunday's reel, then replies on
 # the issue with the table it read and closes it. If it can't read the screenshots cleanly
 # it says why and changes nothing; add a comment with new screenshots to try again.
+# This repo is public, so only issues, edits and comments by the repo owner count.
 
 on:
   issues:
@@ -36,6 +37,7 @@ jobs:
        startsWith(github.event.issue.title, 'U18 table') || startsWith(github.event.issue.title, 'u18 table'))
       && github.event.issue.pull_request == null
       && (github.event_name != 'issue_comment' || github.event.comment.user.type != 'Bot')
+      && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

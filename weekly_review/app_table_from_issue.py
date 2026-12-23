@@ -67,6 +67,9 @@ def issue_image_urls(repo: str, number: int, token: str) -> list[str]:
     comments = requests.get(f"{api}/comments", headers=full, params={"per_page": 100}, timeout=30)
     if comments.ok:
         items += comments.json()
+    # The repo is public: only use screenshots the owner posted, never a stranger's.
+    owner = repo.split("/")[0].lower()
+    items = [it for it in items if ((it.get("user") or {}).get("login") or "").lower() == owner]
     text = "\n".join((it.get("body") or "") + "\n" + (it.get("body_html") or "") for it in items)
 
     raw = list(dict.fromkeys(re.findall(
