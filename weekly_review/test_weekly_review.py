@@ -334,6 +334,43 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class NextMatchAndSkipTests(unittest.TestCase):
+    U18 = {"date": "2027-01-04", "kickoff": "20:00", "team": "Under 18s", "opponent": "Huntly", "status": ""}
+    FIRST = {"date": "2027-01-09", "kickoff": "15:00", "team": "First Team", "opponent": "Inverurie Loco Works", "status": ""}
+
+    def test_next_matches_picks_next_game_and_next_first_team_game(self):
+        off = dict(self.U18, date="2027-01-03", status="P-P")
+        with mock.patch.object(scrape, "scrape_fixtures", return_value=[off, self.U18, self.FIRST]):
+            self.assertEqual(scrape.scrape_next_matches(date(2027, 1, 4)), [self.U18, self.FIRST])
+        with mock.patch.object(scrape, "scrape_fixtures", return_value=[self.FIRST, self.U18]):
+            self.assertEqual(len(scrape.scrape_next_matches(date(2027, 1, 4))), 2)
+        with mock.patch.object(scrape, "scrape_fixtures", side_effect=RuntimeError("down")):
+            self.assertEqual(scrape.scrape_next_matches(date(2027, 1, 4)), [])
+
+    def test_index_and_sign_off_show_next_match_only_without_fixtures(self):
+        from pages import index_page
+
+        week = {"week_end": "2026-12-27", "fixtures": [], "next_matches": [self.U18, self.FIRST]}
+        for sign_off in (False, True):
+            rows = page_text(index_page(week, sign_off=sign_off))
+            self.assertIn("NEXT MATCH", rows[19])
+            self.assertIn("Mon 4 Jan U18 v Huntly", rows[20])
+            self.assertIn("Sat 9 Jan 1ST v Inverurie Loco Works", rows[21])
+        rows = page_text(index_page(dict(week, fixtures=[self.U18])))
+        self.assertIn("NEXT UP", rows[19])
+
+    def test_skipped_sunday(self):
+        import main as main_mod
+
+        self.assertTrue(main_mod.is_skipped(date(2027, 1, 3)))
+        self.assertFalse(main_mod.is_skipped(date(2026, 12, 27)))
+        with mock.patch.object(main_mod, "in_scheduled_window", return_value=True), \
+                mock.patch.object(main_mod, "is_skipped", return_value=True), \
+                mock.patch.object(scrape, "scrape_week") as scraped:
+            self.assertEqual(main(["--scheduled", "--publish"]), 0)
+            scraped.assert_not_called()
+
+
 class AppTableScreenshotTests(unittest.TestCase):
     FIXTURES = HERE / "test_fixtures"
 

@@ -231,6 +231,11 @@ def index_page(week: dict[str, Any], *, sign_off: bool = False) -> Page:
         f = fixtures[0]
         p.put(19, 1, "NEXT UP", WHITE)
         p.put(20, 1, _fit(f"{_short_date(f['date'])} {TEAM_SHORT.get(f['team'], f['team'])} v {f['opponent']}", 38), YELLOW)
+    elif week.get("next_matches"):
+        # Nothing next week, so point to the next games after that
+        p.put(19, 1, "NEXT MATCH", WHITE)
+        for i, f in enumerate(week["next_matches"][:2]):
+            p.put(20 + i, 1, _fit(f"{_short_date(f['date'])} {TEAM_SHORT.get(f['team'], f['team'])} v {f['opponent']}", 38), YELLOW)
 
     if sign_off:
         p.put(24, 1, "New every Sunday at 7pm", WHITE, flash=True)

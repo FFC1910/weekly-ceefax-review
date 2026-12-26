@@ -140,6 +140,15 @@ def save_state(state: dict) -> None:
     STATE_FILE.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def is_skipped(today: date) -> bool:
+    """True if data/skip_dates.json lists this Sunday (YYYY-MM-DD). Scheduled runs only."""
+    path = REPO_ROOT / "data" / "skip_dates.json"
+    try:
+        return today.isoformat() in json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return False
+
+
 def in_scheduled_window(now: datetime) -> bool:
     if now.weekday() != 6:
         return False
@@ -177,6 +186,9 @@ def main(argv: list[str] | None = None) -> int:
     now = datetime.now(LONDON)
     if args.scheduled and not in_scheduled_window(now):
         print(f"Outside the Sunday posting window ({now:%a %H:%M} UK time); nothing to do.")
+        return 0
+    if args.scheduled and is_skipped(now.date()):
+        print(f"{now:%Y-%m-%d} is listed in data/skip_dates.json; no Brochfax this week.")
         return 0
 
     today = date.fromisoformat(args.date) if args.date else now.date()

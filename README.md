@@ -17,6 +17,8 @@ A Ceefax-style weekly round-up posted every **Sunday at 19:00 UK time**: a reel 
 | 390 Index | Sign-off: "New every Sunday at 7pm" (flashing) | |
 
 - A page with nothing on it is left out (and off the index). If there's no news, no results and no fixtures at all, nothing is posted that week.
+- With no fixtures next week, the index and sign-off show "Next match" instead: the next game after that, and the next first-team game if it's a different one.
+- To skip a Sunday, add its date to `data/skip_dates.json` (e.g. `"2027-01-03"`). Manual runs ignore the list.
 - A page that doesn't fit becomes subpages (1/2, 2/2), as on Ceefax.
 - The header clock starts at 19:00:00 and ticks; the page number rolls in green while it "searches"; pages draw in row by row. Music is picked from `assets/sounds/`, a different track each week.
 - The caption lists results with scorers, next week's fixtures, league positions and news headlines.

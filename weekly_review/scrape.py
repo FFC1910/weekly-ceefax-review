@@ -250,10 +250,30 @@ def scrape_fixtures(start: date, end: date) -> list[dict[str, Any]]:
     return out
 
 
+NEXT_MATCH_LOOKAHEAD_DAYS = 42
+
+
+def scrape_next_matches(start: date) -> list[dict[str, Any]]:
+    """For a week with no fixtures: the next game after it, and the next first-team game if different."""
+    try:
+        upcoming = [f for f in scrape_fixtures(start, start + timedelta(days=NEXT_MATCH_LOOKAHEAD_DAYS))
+                    if not f["status"]]
+    except Exception as exc:  # noqa: BLE001
+        print(f"Warning: could not look up the next match: {exc}")
+        return []
+    upcoming.sort(key=lambda f: (f["date"], f["kickoff"]))
+    first_team = next((f for f in upcoming if f["team"] == "First Team"), None)
+    picked = upcoming[:1]
+    if first_team is not None and first_team not in picked:
+        picked.append(first_team)
+    return picked
+
+
 def scrape_week(today: date) -> dict[str, Any]:
     start, end = week_bounds(today)
     next_start, next_end = start + timedelta(days=7), end + timedelta(days=7)
     news = scrape_news(start, end)
+    fixtures = scrape_fixtures(next_start, next_end)
     return {
         "tables": scrape_tables(),
         "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -261,7 +281,8 @@ def scrape_week(today: date) -> dict[str, Any]:
         "week_end": end.isoformat(),
         "news": news,
         "results": scrape_results(start, end),
-        "fixtures": scrape_fixtures(next_start, next_end),
+        "fixtures": fixtures,
+        "next_matches": [] if fixtures else scrape_next_matches(next_end + timedelta(days=1)),
     }
 
 
