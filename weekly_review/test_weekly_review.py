@@ -371,6 +371,37 @@ class NextMatchAndSkipTests(unittest.TestCase):
             scraped.assert_not_called()
 
 
+class FacebookTokenTests(unittest.TestCase):
+    def _response(self, body):
+        resp = mock.Mock(ok=True, content=b"x")
+        resp.json.return_value = body
+        return resp
+
+    def test_reel_is_posted_with_the_page_token(self):
+        import os
+        import publish
+
+        env = {"FACEBOOK_PAGE_ID": "PAGE", "META_ACCESS_TOKEN": "USER", "FACEBOOK_PAGE_TOKEN": "", "FB_PAGE_ACCESS_TOKEN": ""}
+
+        def get(url, params=None, **_):
+            if params.get("fields") == "access_token":
+                self.assertEqual(params["access_token"], "USER")
+                return self._response({"access_token": "PAGE-TOKEN"})
+            return self._response({"status": {"video_status": "ready"}})
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, env), \
+                mock.patch.object(publish.time, "sleep"), mock.patch.object(publish.requests, "get", side_effect=get), \
+                mock.patch.object(publish.requests, "post", side_effect=lambda *a, **k: self._response(
+                    {"video_id": "1", "success": True})) as post:
+            video = Path(tmp) / "v.mp4"
+            video.write_bytes(b"video")
+            self.assertEqual(publish.publish_facebook_reel(video, "caption"), "1")
+        start, upload, finish = post.call_args_list
+        self.assertEqual(start.kwargs["data"]["access_token"], "PAGE-TOKEN")
+        self.assertEqual(upload.kwargs["headers"]["Authorization"], "OAuth PAGE-TOKEN")
+        self.assertEqual(finish.kwargs["data"]["access_token"], "PAGE-TOKEN")
+
+
 class AppTableScreenshotTests(unittest.TestCase):
     FIXTURES = HERE / "test_fixtures"
 

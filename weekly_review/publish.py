@@ -36,11 +36,28 @@ def _check(resp: requests.Response, what: str) -> dict:
 
 
 # ----- Facebook ----------------------------------------------------------------------
+def facebook_page_token() -> str:
+    """The Page's own token, which Facebook needs for posting video: FACEBOOK_PAGE_TOKEN if set,
+    otherwise fetched with META_ACCESS_TOKEN (as the daily reel does)."""
+    given = _env("FACEBOOK_PAGE_TOKEN", "FB_PAGE_ACCESS_TOKEN")
+    if given:
+        return given
+    page_id, user_token = _env("FACEBOOK_PAGE_ID", "FB_PAGE_ID"), _env("META_ACCESS_TOKEN")
+    if not page_id or not user_token:
+        raise RuntimeError("Missing FACEBOOK_PAGE_ID or META_ACCESS_TOKEN for Facebook.")
+    data = _check(requests.get(f"{GRAPH}/{page_id}", params={"fields": "access_token", "access_token": user_token},
+                               timeout=30), "Facebook Page token lookup")
+    token = str(data.get("access_token") or "")
+    if not token:
+        raise RuntimeError("META_ACCESS_TOKEN can't get a token for the Page; check it can manage the Page.")
+    return token
+
+
 def publish_facebook_reel(video: Path, description: str) -> str:
     page_id = _env("FACEBOOK_PAGE_ID", "FB_PAGE_ID")
-    token = _token()
-    if not page_id or not token:
-        raise RuntimeError("Missing FACEBOOK_PAGE_ID or META_ACCESS_TOKEN for Facebook.")
+    token = facebook_page_token()
+    if not page_id:
+        raise RuntimeError("Missing FACEBOOK_PAGE_ID for Facebook.")
 
     start = _check(
         requests.post(f"{GRAPH}/{page_id}/video_reels",
@@ -213,6 +230,11 @@ def check_connections() -> bool:
     else:
         resp = requests.get(f"{GRAPH}/{page_id}", params={"fields": "name", "access_token": token}, timeout=30)
         report("Facebook page", resp.ok, resp.json().get("name", "") if resp.ok else resp.text[:300])
+        try:
+            facebook_page_token()
+            report("Facebook Page token", True, "available for posting the reel")
+        except Exception as exc:  # noqa: BLE001
+            report("Facebook Page token", False, type(exc).__name__)  # the message could hold the token in a URL
 
     ig_user = _env("IG_USER_ID")
     if not ig_user:
